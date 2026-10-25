@@ -10,7 +10,9 @@ Android app "Đồng hồ săn sale" — đồng hồ mili-giây chính xác cao
 - Tap vào đồng hồ → popup chọn giây 00–59 làm "anchor" hẹn giờ
 - Thanh quét 3-2-1-0 chạy trong N giây cuối trước anchor (N cấu hình 1–10)
 - PiP "thu nhỏ đồng hồ": thẻ ngang ratio 2.39:1, chỉ clock + countdown bar
-- Settings trong drawer (OneUI DrawerLayout) + menu 3 chấm (dark/light/system)
+- Settings trong drawer (OneUI DrawerLayout) xếp theo nhóm thẻ bo tròn
+  (`RoundedLinearLayout` + style `SettingsCard`); dark mode là RadioGroup trong
+  mục "Giao diện" của drawer — KHÔNG có menu 3 chấm trên màn chính.
 
 ## Lệnh build
 
@@ -98,7 +100,7 @@ từ source vào `~/.m2/repository` (mavenLocal):
 - Kotlin, ViewBinding (`buildFeatures.viewBinding = true`), không Compose
 - Tiếng Việt cho mọi user-facing string (`res/values/strings.xml`)
 - Màn chính giữ tối giản: clock card + minimize button; mọi setting vào drawer
-- Log debug gắn `Log.d("Tag", ...)` kiểu `MoreMenu`/`PiPDebug` — xóa trước khi release
+- Log debug gắn `Log.d("Tag", ...)` kiểu `PiPDebug` — xóa trước khi release
 
 ## Đã biết lỗi môi trường
 

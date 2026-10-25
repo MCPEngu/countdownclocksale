@@ -106,60 +106,6 @@ class MainActivity : AppCompatActivity() {
         binding.toolbar.setNavigationButtonOnClickListener {
             binding.toolbar.open()
         }
-        setupOverflowMenu()
-    }
-
-    /** 3-dot button pinned to the toolbar's right edge (My Files style). */
-    private fun setupOverflowMenu() {
-        binding.toolbar.post {
-            try {
-                val appbar = window.decorView as android.view.ViewGroup
-                val more = androidx.appcompat.widget.AppCompatImageButton(this).apply {
-                    setBackgroundResource(android.R.color.transparent)
-                    setImageResource(R.drawable.ic_more_vert)
-                    setPadding(dp(14), dp(14), dp(14), dp(14))
-                    contentDescription = getString(R.string.settings_title)
-                }
-                val statusH = resources.displayMetrics.let {
-                    val id = resources.getIdentifier("status_bar_height", "dimen", "android")
-                    if (id > 0) resources.getDimensionPixelSize(id) else dp(24)
-                }
-                appbar.addView(
-                    more,
-                    android.widget.FrameLayout.LayoutParams(
-                        android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
-                        android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
-                        android.view.Gravity.END
-                    ).apply { topMargin = statusH + dp(2) }
-                )
-                android.util.Log.d("MoreMenu", "added to decor")
-                more.setOnClickListener { anchor ->
-                    androidx.appcompat.widget.PopupMenu(this, anchor).apply {
-                        inflate(R.menu.menu_main)
-                        setOnMenuItemClickListener { item ->
-                            when (item.itemId) {
-                                R.id.menuitem_dark_follow_system -> {
-                                    SettingsRepository.setDarkMode(null); true
-                                }
-                                R.id.menuitem_dark_on -> {
-                                    SettingsRepository.setDarkMode(true); true
-                                }
-                                R.id.menuitem_dark_off -> {
-                                    SettingsRepository.setDarkMode(false); true
-                                }
-                                R.id.menuitem_settings -> {
-                                    binding.toolbar.open(); true
-                                }
-                                else -> false
-                            }
-                        }
-                        show()
-                    }
-                }
-            } catch (e: Exception) {
-                android.util.Log.e("MoreMenu", "setup failed", e)
-            }
-        }
     }
 
     private fun setupDrawer() {
@@ -255,6 +201,31 @@ class MainActivity : AppCompatActivity() {
                 drawerBarColorButton
             )
         }
+        binding.resetColorsButton.setOnClickListener {
+            SettingsRepository.setTimeColor(SettingsRepository.COLOR_DEFAULT)
+            SettingsRepository.setSecondColor(SettingsRepository.COLOR_DEFAULT)
+            SettingsRepository.setBarColor(SettingsRepository.COLOR_DEFAULT)
+            updateColorButtonLabel(drawerTimeColorButton, SettingsRepository.COLOR_DEFAULT)
+            updateColorButtonLabel(drawerSecondColorButton, SettingsRepository.COLOR_DEFAULT)
+            updateColorButtonLabel(drawerBarColorButton, SettingsRepository.COLOR_DEFAULT)
+        }
+
+        // Dark mode lives in the drawer now — the 3-dot overflow is gone.
+        binding.darkModeGroup.setOnCheckedChangeListener { _, checkedId ->
+            when (checkedId) {
+                R.id.darkModeSystem -> SettingsRepository.setDarkMode(null)
+                R.id.darkModeOn -> SettingsRepository.setDarkMode(true)
+                R.id.darkModeOff -> SettingsRepository.setDarkMode(false)
+            }
+        }
+        val darkMode = SettingsRepository.loadDarkMode()
+        binding.darkModeGroup.check(
+            when (darkMode) {
+                null -> R.id.darkModeSystem
+                true -> R.id.darkModeOn
+                false -> R.id.darkModeOff
+            }
+        )
     }
 
     private fun showColorPicker(

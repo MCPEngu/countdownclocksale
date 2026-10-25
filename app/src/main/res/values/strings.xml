@@ -25,10 +25,12 @@
     <string name="benchmark_running">Đang đo…</string>
     <string name="benchmark_header">%1$s  trễ  sai số</string>
     <string name="benchmark_row">%1$s  %2$dms  ±%3$dms</string>
-    <string name="settings_title">Cài đặt</string>
     <string name="drawer_open">Mở cài đặt</string>
     <string name="drawer_close">Đóng cài đặt</string>
     <string name="countdown_section">Đếm ngược</string>
+    <string name="time_section">Thời gian</string>
+    <string name="appearance_section">Giao diện</string>
+    <string name="color_reset">Đặt lại màu mặc định</string>
     <string name="countdown_window_label">Cửa sổ đếm ngược (giây)</string>
     <string name="countdown_window_value">%1$d giây</string>
     <string name="colors_section">Màu sắc</string>
