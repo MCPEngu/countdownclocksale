@@ -1,0 +1,53 @@
+plugins {
+    alias(libs.plugins.androidApplication)
+    // Pulls the Kotlin Gradle plugin matching oneui-design's Kotlin 2.4 metadata
+    // onto the build classpath so AGP's compiler can read its modules.
+    alias(libs.plugins.kotlinSerialization) apply false
+}
+
+android {
+    namespace = "vn.timing.saleclock"
+    compileSdk = 37
+    compileSdkMinor = 1
+
+    defaultConfig {
+        applicationId = "vn.timing.saleclock"
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = "1.0"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        viewBinding = true
+    }
+}
+
+dependencies {
+    implementation(libs.oneui.design)
+    implementation(libs.sesl.appcompat)
+    implementation(libs.sesl.core)
+    implementation(libs.sesl.material)
+    implementation(libs.androidx.activity)
+    implementation(libs.androidx.annotation)
+}
+
+// sesl.androidx.core replaces androidx.core (same classes, OneUI-flavored);
+// keep every transitive androidx.core request resolved to it.
+configurations.configureEach {
+    resolutionStrategy.dependencySubstitution {
+        substitute(module("androidx.core:core")).using(module("sesl.androidx.core:core:1.19.0+1.0.7-sesl8+rev1"))
+        substitute(module("androidx.core:core-ktx")).using(module("sesl.androidx.core:core-ktx:1.19.0+1.0.0-sesl8+rev1"))
+    }
+}

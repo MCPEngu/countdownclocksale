@@ -1,0 +1,22 @@
+[versions]
+agp = "9.3.2"
+kotlin = "2.4.10"
+seslAppcompat = "1.8.0+1.0.21-sesl8+rev3"
+seslCore = "1.19.0+1.0.7-sesl8+rev1"
+seslMaterial = "1.12.0+1.0.32-sesl8+rev3"
+oneuiDesign = "0.9.20+oneui8"
+activity = "1.10.1"
+annotation = "1.9.1"
+
+[libraries]
+sesl-appcompat = { module = "sesl.androidx.appcompat:appcompat", version.ref = "seslAppcompat" }
+sesl-core = { module = "sesl.androidx.core:core", version.ref = "seslCore" }
+sesl-material = { module = "sesl.com.google.android.material:material", version.ref = "seslMaterial" }
+oneui-design = { module = "io.github.tribalfs:oneui-design", version.ref = "oneuiDesign" }
+androidx-activity = { module = "androidx.activity:activity-ktx", version.ref = "activity" }
+androidx-annotation = { module = "androidx.annotation:annotation", version.ref = "annotation" }
+
+[plugins]
+androidApplication = { id = "com.android.application", version.ref = "agp" }
+kotlinAndroid = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

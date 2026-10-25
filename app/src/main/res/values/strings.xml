@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Đồng hồ săn sale</string>
+    <string name="clock_title">Đồng hồ săn sale</string>
+    <string name="tap_to_adjust">Click vào đây để điều chỉnh đơn vị thời gian</string>
+    <string name="countdown_bar_helper">Hiển thị thanh đếm ngược 3 giây cuối tại đây</string>
+    <string name="time_settings">Cài đặt thời gian</string>
+    <string name="source_ntp">Thời gian time.is</string>
+    <string name="source_system">Thời gian trên máy</string>
+    <string name="countdown_toggle">Đếm ngược 3 giây cuối (mỗi phút)</string>
+    <string name="minimize_clock">Thu nhỏ đồng hồ</string>
+    <string name="stop_clock">Tắt đồng hồ nổi</string>
+    <string name="milliseconds">Mili giây</string>
+    <string name="ms_off">Tắt</string>
+    <string name="ntp_syncing">Đang đồng bộ NTP…</string>
+    <string name="ntp_synced">Đã đồng bộ NTP</string>
+    <string name="ntp_fallback">Không đồng bộ được, dùng giờ máy</string>
+    <string name="pip_note">Đồng hồ nổi đang chạy — nhấn để đóng</string>
+</resources>
