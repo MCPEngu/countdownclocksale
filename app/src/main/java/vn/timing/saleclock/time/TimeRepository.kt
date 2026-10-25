@@ -48,12 +48,12 @@ object TimeRepository {
     fun syncNowBlocking(): SyncState = synchronized(syncLock) {
         lastSyncResult = SyncState.Syncing
         listeners.forEach { it() }
-        val serverNow = NtpClient.queryNow()
-        lastSyncResult = if (serverNow == null) {
+        val best = NtpClient.queryBest()
+        lastSyncResult = if (best == null) {
             SyncState.Failed
         } else {
-            offsetMillis = serverNow - System.currentTimeMillis()
-            SyncState.Synced(offsetMillis)
+            offsetMillis = best.offsetMillis
+            SyncState.Synced(best.offsetMillis)
         }
         listeners.forEach { it() }
         lastSyncResult

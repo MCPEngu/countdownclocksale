@@ -23,6 +23,7 @@ class MainActivity : AppCompatActivity() {
 
     private val handler = Handler(Looper.getMainLooper())
     private var msAnimator: ValueAnimator? = null
+    private var resyncRunner: Runnable? = null
 
     private var showMilliseconds = true
     private var countdownEnabled = true
@@ -161,10 +162,22 @@ class MainActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         handler.post(ticker)
+        // Device clocks (especially virtualized ones) can slew several ms per
+        // second; a minute-old offset is no longer ms-accurate. Resync forever.
+        resyncRunner = object : Runnable {
+            override fun run() {
+                Thread {
+                    TimeRepository.syncNowBlocking()
+                }.start()
+                handler.postDelayed(this, 60_000)
+            }
+        }
+        resyncRunner?.run()
     }
 
     override fun onStop() {
         handler.removeCallbacks(ticker)
+        resyncRunner?.let { handler.removeCallbacks(it) }
         super.onStop()
     }
 
