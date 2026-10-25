@@ -61,14 +61,11 @@
                 android:textSize="16sp"
                 android:text="@string/countdown_bar_helper" />
 
-            <androidx.appcompat.widget.SeslProgressBar
+            <vn.timing.saleclock.view.CountdownBarView
                 android:id="@+id/countdownBar"
-                style="?android:attr/progressBarStyleHorizontal"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="34dp"
                 android:layout_marginTop="12dp"
-                android:max="100"
-                android:progress="0"
                 android:visibility="invisible" />
         </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 

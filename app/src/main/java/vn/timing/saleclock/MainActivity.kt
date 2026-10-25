@@ -317,23 +317,30 @@ class MainActivity : AppCompatActivity() {
                 hms.length + 1, text.length,
                 android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
             )
+            // During the countdown window the running second turns green.
+            if (countdownEnabled && cal.get(java.util.Calendar.SECOND) >= 57) {
+                text.setSpan(
+                    android.text.style.ForegroundColorSpan(0xFF17A34A.toInt()),
+                    hms.length - 2, hms.length,
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+            }
             binding.clockText.text = text
         } else {
             binding.clockText.text = getString(R.string.clock_hms, hh, mm, ss)
         }
 
-        // Countdown bar: fill over the last 3 seconds of every minute.
+        // Countdown sweep: 3 → 0 across the last three seconds of the minute.
         if (countdownEnabled) {
             val secondsIntoMinute = cal.get(java.util.Calendar.SECOND)
             val countdownWindow = 3
             if (secondsIntoMinute >= 60 - countdownWindow) {
-                val remaining = 60 - secondsIntoMinute - 1
-                val fraction = (remaining * 1000 + (1000 - millis)).toFloat() /
-                    (countdownWindow * 1000)
-                binding.countdownBar.progress = (fraction * 100).toInt().coerceIn(0, 100)
+                val elapsed = secondsIntoMinute - (60 - countdownWindow)
+                val fraction = (elapsed + millis / 1000f) / countdownWindow
+                binding.countdownBar.fraction = fraction
                 binding.countdownBar.visibility = View.VISIBLE
             } else {
-                binding.countdownBar.progress = 0
+                binding.countdownBar.fraction = 0f
                 // In PiP the bar is part of the card (like the reference);
                 // on the main screen it only appears during the countdown.
                 binding.countdownBar.visibility =
