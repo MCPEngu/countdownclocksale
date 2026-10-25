@@ -2,15 +2,16 @@ package vn.timing.saleclock
 
 import android.animation.ValueAnimator
 import android.content.res.Configuration
-import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.View
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import vn.timing.saleclock.databinding.ActivityMainBinding
+import vn.timing.saleclock.time.NtpClient
 import vn.timing.saleclock.time.TimeRepository
 
 /**
@@ -24,6 +25,10 @@ class MainActivity : AppCompatActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private var msAnimator: ValueAnimator? = null
     private var resyncRunner: Runnable? = null
+    private lateinit var serverNames: Array<String>
+    private lateinit var serverValues: Array<String>
+
+    private val NTP_SERVERS = NtpClient.servers
 
     private var showMilliseconds = true
     private var countdownEnabled = true
@@ -45,9 +50,11 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         TimeRepository.addListener(repoListener)
+        TimeRepository.init(applicationContext)
 
         setupToolbar()
         setupTimeSourceToggle()
+        setupServerPicker()
         setupCountdownToggle()
         setupMinimizeButton()
 
@@ -88,6 +95,59 @@ class MainActivity : AppCompatActivity() {
         syncUi()
     }
 
+    private fun setupServerPicker() {
+        serverNames = arrayOf(
+            getString(R.string.server_auto),
+            getString(R.string.server_cloudflare),
+            getString(R.string.server_google),
+            getString(R.string.server_pool),
+        )
+        // Index 0 = auto; 1..3 map to NtpClient.servers[0..2]
+        serverValues = arrayOf(TimeRepository.SERVER_AUTO) + NTP_SERVERS
+
+        binding.serverSpinner.adapter = ArrayAdapter(
+            this, android.R.layout.simple_spinner_item, serverNames
+        ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+
+        binding.serverSpinner.setSelection(
+            serverValues.indexOf(TimeRepository.preferredServer ?: TimeRepository.SERVER_AUTO)
+        )
+        binding.serverSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
+                val value = serverValues[pos]
+                if (value != (TimeRepository.preferredServer ?: TimeRepository.SERVER_AUTO)) {
+                    TimeRepository.setPreferredServer(value)
+                    if (TimeRepository.timeSource == "ntp") launchNtpSync()
+                }
+            }
+            override fun onNothingSelected(p: AdapterView<*>?) {}
+        }
+
+        binding.benchmarkButton.setOnClickListener { launchBenchmark() }
+    }
+
+    private fun launchBenchmark() {
+        binding.benchmarkButton.isEnabled = false
+        binding.benchmarkResult.text = getString(R.string.benchmark_running)
+        Thread {
+            val stats = TimeRepository.benchmarkBlocking()
+            runOnUiThread {
+                binding.benchmarkButton.isEnabled = true
+                binding.benchmarkResult.text = if (stats.isEmpty()) {
+                    getString(R.string.ntp_fallback)
+                } else {
+                    stats.joinToString("\n") { stat ->
+                        getString(
+                            R.string.benchmark_row,
+                            stat.server.removePrefix("time.").removePrefix("pool."),
+                            stat.minDelayMillis, stat.errorBoundMillis
+                        )
+                    }
+                }
+            }
+        }.start()
+    }
+
     private fun setupCountdownToggle() {
         binding.countdownSwitch.addOnSwitchChangeListener { _, isChecked ->
             countdownEnabled = isChecked
@@ -111,7 +171,10 @@ class MainActivity : AppCompatActivity() {
         val text = when (val state = TimeRepository.lastSyncResult) {
             is TimeRepository.SyncState.Syncing -> getString(R.string.ntp_syncing)
             is TimeRepository.SyncState.Synced -> {
-                getString(R.string.ntp_synced) + " (offset " + state.offset + " ms)"
+                getString(R.string.ntp_synced) +
+                    " · " + TimeRepository.lastSyncServer +
+                    " · offset " + state.offset + "ms" +
+                    " · sai số ±" + state.errorBound + "ms"
             }
             is TimeRepository.SyncState.Failed -> getString(R.string.ntp_fallback)
             TimeRepository.SyncState.Idle -> ""

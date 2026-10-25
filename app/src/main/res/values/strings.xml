@@ -13,7 +13,16 @@
     <string name="milliseconds">Mili giây</string>
     <string name="ms_off">Tắt</string>
     <string name="ntp_syncing">Đang đồng bộ NTP…</string>
-    <string name="ntp_synced">Đã đồng bộ NTP</string>
+    <string name="ntp_synced">Đã đồng bộ</string>
     <string name="ntp_fallback">Không đồng bộ được, dùng giờ máy</string>
     <string name="pip_note">Đồng hồ nổi đang chạy — nhấn để đóng</string>
+    <string name="ntp_server_title">Máy chủ NTP</string>
+    <string name="server_auto">Tự động (trễ thấp nhất)</string>
+    <string name="server_cloudflare">Cloudflare (time.cloudflare.com)</string>
+    <string name="server_google">Google (time.google.com)</string>
+    <string name="server_pool">Pool (pool.ntp.org)</string>
+    <string name="benchmark_button">Benchmark máy chủ</string>
+    <string name="benchmark_running">Đang đo…</string>
+    <string name="benchmark_header">%1$s  trễ  sai số</string>
+    <string name="benchmark_row">%1$s  %2$dms  ±%3$dms</string>
 </resources>

@@ -114,6 +114,37 @@
                 android:layout_marginTop="8dp"
                 android:textSize="13sp" />
 
+            <androidx.appcompat.widget.AppCompatTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:text="@string/ntp_server_title" />
+
+            <androidx.appcompat.widget.AppCompatSpinner
+                android:id="@+id/serverSpinner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/benchmarkButton"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:padding="12dp"
+                android:text="@string/benchmark_button" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/benchmarkResult"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:fontFamily="monospace"
+                android:textSize="13sp" />
+
             <androidx.appcompat.widget.SeslSwitchBar
                 android:id="@+id/countdownSwitch"
                 android:layout_width="match_parent"

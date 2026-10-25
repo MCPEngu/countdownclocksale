@@ -22,21 +22,38 @@ object NtpClient {
     private const val NTP_VERSION = 3
     private const val NTP_PACKET_SIZE = 48
     private const val TIMEOUT_MS = 5_000
+    private const val BENCHMARK_SAMPLES = 4
 
-    private val servers = listOf("time.cloudflare.com", "time.google.com", "pool.ntp.org")
+    val servers = listOf("time.cloudflare.com", "time.google.com", "pool.ntp.org")
 
-    data class Result(val offsetMillis: Long, val delayMillis: Long, val server: String)
+    data class Result(
+        val offsetMillis: Long,
+        val delayMillis: Long,
+        val errorBoundMillis: Long,
+        val stratum: Int,
+        val server: String,
+    )
+
+    data class ServerStat(
+        val server: String,
+        val stratum: Int,
+        val minDelayMillis: Long,
+        val offsetMillis: Long,
+        val errorBoundMillis: Long,
+    )
 
     /**
-     * Queries every server and returns the min-delay result, or null when all fail.
-     * offsetMillis = ntpEpoch - deviceEpoch, to be applied on top of the system clock.
+     * Queries [preferred] (or every server when null) and returns the min-delay
+     * result, or null when every attempt failed.
+     * offsetMillis = ntpEpoch - deviceEpoch, applied on top of the system clock.
      */
-    fun queryBest(): Result? {
+    fun queryBest(preferred: String? = null): Result? {
+        val candidates = if (preferred != null) listOf(preferred) else servers
         var best: Result? = null
-        for (server in servers) {
+        for (server in candidates) {
             try {
                 val r = request(server)
-                if (best == null || r.delayMillis < best!!.delayMillis) {
+                if (best == null || r.delayMillis < best.delayMillis) {
                     best = r
                 }
             } catch (_: Exception) {
@@ -44,6 +61,32 @@ object NtpClient {
             }
         }
         return best
+    }
+
+    /**
+     * Measures every server with [BENCHMARK_SAMPLES] queries each, keeping the
+     * best (min-delay) sample per server. Sorted fastest first.
+     */
+    fun benchmark(): List<ServerStat> {
+        val stats = mutableListOf<ServerStat>()
+        for (server in servers) {
+            var best: Result? = null
+            repeat(BENCHMARK_SAMPLES) {
+                try {
+                    val r = request(server)
+                    if (best == null || r.delayMillis < best.delayMillis) best = r
+                } catch (_: Exception) {
+                    // sample dropped
+                }
+            }
+            best?.let {
+                stats.add(
+                    ServerStat(it.server, it.stratum, it.delayMillis,
+                        it.offsetMillis, it.errorBoundMillis)
+                )
+            }
+        }
+        return stats.sortedBy { it.minDelayMillis }
     }
 
     private fun request(server: String): Result {
@@ -61,6 +104,9 @@ object NtpClient {
             socket.receive(received)
             val t3 = System.nanoTime()
 
+            val stratum = response[1].toInt() and 0xFF
+            val rootDispMillis = readUnsignedInt32(response, 8) * 1000 / 65536
+
             val ntpEpoch = { b: ByteArray, o: Int ->
                 val secs = readUnsignedInt32(b, o) - 2_208_988_800L
                 val frac = readUnsignedInt32(b, o + 4)
@@ -75,7 +121,13 @@ object NtpClient {
             val delay = (t3ms - t0ms) - (t2 - t1)
             val offset = ((t1 - t0ms) + (t2 - t3ms)) / 2.0
 
-            return Result(Math.round(offset), Math.round(delay), server)
+            return Result(
+                offsetMillis = Math.round(offset),
+                delayMillis = Math.round(delay),
+                errorBoundMillis = Math.round(delay / 2) + rootDispMillis,
+                stratum = stratum,
+                server = server,
+            )
         }
     }
 
