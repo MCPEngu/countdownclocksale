@@ -10,9 +10,10 @@ Android app "Đồng hồ săn sale" — đồng hồ mili-giây chính xác cao
 - Tap vào đồng hồ → popup chọn giây 00–59 làm "anchor" hẹn giờ
 - Thanh quét 3-2-1-0 chạy trong N giây cuối trước anchor (N cấu hình 1–10)
 - PiP "thu nhỏ đồng hồ": thẻ ngang ratio 2.39:1, chỉ clock + countdown bar
-- Settings trong drawer (OneUI DrawerLayout) xếp theo nhóm thẻ bo tròn
-  (`RoundedLinearLayout` + style `SettingsCard`); dark mode là RadioGroup trong
-  mục "Giao diện" của drawer — KHÔNG có menu 3 chấm trên màn chính.
+- Drawer (NavDrawerLayout) chỉ là menu icon đơn giản kiểu Sudoku: một dòng
+  "Cài đặt" → mở `SettingsActivity` fullscreen (ToolbarLayout + nút back,
+  các thẻ bo tròn `RoundedLinearLayout` + style `SettingsCard`; dark mode là
+  RadioGroup trong đó). KHÔNG nhét tùy chỉnh vào drawer, KHÔNG có menu 3 chấm.
 
 ## Lệnh build
 
@@ -35,7 +36,8 @@ export ANDROID_HOME=$HOME/android-sdk
 
 ```
 app/src/main/java/vn/timing/saleclock/
-├── MainActivity.kt        # màn chính + drawer wiring + renderClock() + PiP state
+├── MainActivity.kt        # màn chính + drawer menu + renderClock() + PiP state
+├── SettingsActivity.kt    # màn cài đặt fullscreen: NTP, đếm ngược, màu, dark mode
 ├── settings/SettingsRepository.kt   # SharedPreferences: màu, cửa sổ đếm ngược, dark mode, server
 ├── time/
 │   ├── NtpClient.kt       # SNTP UDP/123, query cả 3 server, giữ sample min-delay

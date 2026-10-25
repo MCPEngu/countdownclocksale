@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<dev.oneuiproject.oneui.layout.DrawerLayout
+<dev.oneuiproject.oneui.layout.NavDrawerLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/toolbar"
+    android:id="@+id/drawerLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     app:title="@string/clock_title">
@@ -11,7 +11,8 @@
         android:id="@+id/scroll"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:fillViewport="true">
+        android:fillViewport="true"
+        app:layout_location="main_content">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -91,195 +92,11 @@
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <androidx.core.widget.NestedScrollView
-        android:id="@+id/drawerContent"
-        android:layout_width="280dp"
-        android:layout_height="match_parent"
-        android:fillViewport="true"
-        app:layout_location="drawer_panel">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:paddingBottom="24dp">
-
-            <!-- Thời gian -->
-            <androidx.appcompat.widget.AppCompatTextView
-                style="@style/SettingsSectionHeader"
-                android:text="@string/time_section" />
-
-            <dev.oneuiproject.oneui.widget.RoundedLinearLayout
-                style="@style/SettingsCard"
-                android:background="?android:colorBackground"
-                app:roundedCorners="all">
-
-                <androidx.appcompat.widget.AppCompatTextView
-                    style="@style/SettingsEntryLabel"
-                    android:text="@string/ntp_server_title" />
-
-                <androidx.appcompat.widget.AppCompatSpinner
-                    android:id="@+id/serverSpinner"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp" />
-
-                <androidx.appcompat.widget.AppCompatTextView
-                    android:id="@+id/syncStatus"
-                    style="@style/SettingsEntrySummary"
-                    android:layout_marginTop="4dp" />
-
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/benchmarkButton"
-                    style="@style/OneUI.ButtonStyleOutline"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:minWidth="0dp"
-                    android:textSize="15sp"
-                    android:text="@string/benchmark_button" />
-
-                <androidx.appcompat.widget.AppCompatTextView
-                    android:id="@+id/benchmarkResult"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:fontFamily="monospace"
-                    android:textSize="13sp" />
-            </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
-
-            <!-- Đếm ngược -->
-            <androidx.appcompat.widget.AppCompatTextView
-                style="@style/SettingsSectionHeader"
-                android:text="@string/countdown_section" />
-
-            <dev.oneuiproject.oneui.widget.RoundedLinearLayout
-                style="@style/SettingsCard"
-                android:background="?android:colorBackground"
-                app:roundedCorners="all">
-
-                <androidx.appcompat.widget.SeslSwitchBar
-                    android:id="@+id/countdownSwitch"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/countdown_toggle" />
-
-                <androidx.appcompat.widget.AppCompatTextView
-                    style="@style/SettingsEntryLabel"
-                    android:layout_marginTop="14dp"
-                    android:text="@string/countdown_window_label" />
-
-                <androidx.appcompat.widget.SeslSeekBar
-                    android:id="@+id/windowSeek"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp" />
-
-                <androidx.appcompat.widget.AppCompatTextView
-                    android:id="@+id/windowValue"
-                    style="@style/SettingsEntrySummary"
-                    android:layout_marginTop="2dp" />
-            </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
-
-            <!-- Màu sắc -->
-            <androidx.appcompat.widget.AppCompatTextView
-                style="@style/SettingsSectionHeader"
-                android:text="@string/colors_section" />
-
-            <dev.oneuiproject.oneui.widget.RoundedLinearLayout
-                style="@style/SettingsCard"
-                android:background="?android:colorBackground"
-                app:roundedCorners="all">
-
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/timeColorButton"
-                    style="@style/OneUI.ButtonStyleOutline"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minWidth="0dp"
-                    android:textSize="15sp"
-                    android:text="@string/color_time" />
-
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/secondColorButton"
-                    style="@style/OneUI.ButtonStyleOutline"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:minWidth="0dp"
-                    android:textSize="15sp"
-                    android:text="@string/color_second" />
-
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/barColorButton"
-                    style="@style/OneUI.ButtonStyleOutline"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:minWidth="0dp"
-                    android:textSize="15sp"
-                    android:text="@string/color_bar" />
-
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/resetColorsButton"
-                    style="@style/OneUI.ButtonStyleOutline"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:minWidth="0dp"
-                    android:textSize="15sp"
-                    android:text="@string/color_reset" />
-            </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
-
-            <!-- Giao diện -->
-            <androidx.appcompat.widget.AppCompatTextView
-                style="@style/SettingsSectionHeader"
-                android:text="@string/appearance_section" />
-
-            <dev.oneuiproject.oneui.widget.RoundedLinearLayout
-                style="@style/SettingsCard"
-                android:background="?android:colorBackground"
-                app:roundedCorners="all">
-
-                <RadioGroup
-                    android:id="@+id/darkModeGroup"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical">
-
-                    <androidx.appcompat.widget.AppCompatRadioButton
-                        android:id="@+id/darkModeSystem"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:minHeight="44dp"
-                        android:textSize="16sp"
-                        android:text="@string/dark_follow_system" />
-
-                    <androidx.appcompat.widget.AppCompatRadioButton
-                        android:id="@+id/darkModeOn"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:minHeight="44dp"
-                        android:textSize="16sp"
-                        android:text="@string/dark_on" />
-
-                    <androidx.appcompat.widget.AppCompatRadioButton
-                        android:id="@+id/darkModeOff"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:minHeight="44dp"
-                        android:textSize="16sp"
-                        android:text="@string/dark_off" />
-                </RadioGroup>
-            </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
-        </LinearLayout>
-    </androidx.core.widget.NestedScrollView>
-</dev.oneuiproject.oneui.layout.DrawerLayout>
+    <!-- Icon menu rows (Sudoku-style): Cài đặt → SettingsActivity. -->
+    <dev.oneuiproject.oneui.navigation.widget.DrawerNavigationView
+        android:id="@+id/navigationView"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:layout_location="drawer_panel"
+        app:menu="@menu/menu_drawer" />
+</dev.oneuiproject.oneui.layout.NavDrawerLayout>

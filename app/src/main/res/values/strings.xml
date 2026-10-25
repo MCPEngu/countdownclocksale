@@ -25,6 +25,7 @@
     <string name="benchmark_running">Đang đo…</string>
     <string name="benchmark_header">%1$s  trễ  sai số</string>
     <string name="benchmark_row">%1$s  %2$dms  ±%3$dms</string>
+    <string name="settings_title">Cài đặt</string>
     <string name="drawer_open">Mở cài đặt</string>
     <string name="drawer_close">Đóng cài đặt</string>
     <string name="countdown_section">Đếm ngược</string>
