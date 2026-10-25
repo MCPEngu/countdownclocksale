@@ -100,9 +100,12 @@ object NtpClient {
 
             val response = ByteArray(NTP_PACKET_SIZE)
             val received = DatagramPacket(response, response.size)
-            val t0 = System.nanoTime()
+            // All four timestamps must share one timeline: use the system clock
+            // for the local pair. nanoTime has an arbitrary origin and cannot be
+            // subtracted from the packet's Unix-epoch timestamps.
+            val t0 = System.currentTimeMillis().toDouble()
             socket.receive(received)
-            val t3 = System.nanoTime()
+            val t3 = System.currentTimeMillis().toDouble()
 
             val stratum = response[1].toInt() and 0xFF
             val rootDispMillis = readUnsignedInt32(response, 8) * 1000 / 65536
@@ -116,10 +119,8 @@ object NtpClient {
             val t1 = ntpEpoch(response, 32)
             val t2 = ntpEpoch(response, 40)
 
-            val t0ms = t0 / 1_000_000.0
-            val t3ms = t3 / 1_000_000.0
-            val delay = (t3ms - t0ms) - (t2 - t1)
-            val offset = ((t1 - t0ms) + (t2 - t3ms)) / 2.0
+            val delay = (t3 - t0) - (t2 - t1)
+            val offset = ((t1 - t0) + (t2 - t3)) / 2.0
 
             return Result(
                 offsetMillis = Math.round(offset),

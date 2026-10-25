@@ -31,6 +31,7 @@ class MainActivity : AppCompatActivity() {
     private val NTP_SERVERS = NtpClient.servers
 
     private var showMilliseconds = true
+    private var pipSavedMilliseconds = true
     private var countdownEnabled = true
 
     private val ticker = object : Runnable {
@@ -194,17 +195,20 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun enterPip() {
-        if (!packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)) {
-            Toast.makeText(this, R.string.app_name, Toast.LENGTH_SHORT).show()
+        if (!packageManager.hasSystemFeature(
+                android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)
+        ) {
+            Toast.makeText(this, R.string.pip_note, Toast.LENGTH_SHORT).show()
             return
         }
         val params = android.app.PictureInPictureParams.Builder()
-            .setAspectRatio(android.util.Rational(4, 1))
+            // System rejects ratios outside ~0.42–2.39.
+            .setAspectRatio(android.util.Rational(3, 4))
             .build()
         try {
             enterPictureInPictureMode(params)
         } catch (_: IllegalStateException) {
-            Toast.makeText(this, R.string.app_name, Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.pip_note, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -214,12 +218,28 @@ class MainActivity : AppCompatActivity() {
     ) {
         super.onPictureInPictureModeChanged(isInPip, newConfig)
         // In PiP show only the clock card; full settings return on expand.
+        // NOTE: binding.toolbar is the ToolbarLayout ROOT — never hide it here,
+        // a hidden root renders as a blank white PiP window.
         val inPipUi = if (isInPip) View.GONE else View.VISIBLE
-        binding.toolbar.visibility = inPipUi
         binding.settingsSection.visibility = inPipUi
         binding.tapToAdjust.visibility = if (isInPip) View.GONE else View.VISIBLE
         binding.countdownBarHelper.visibility =
             if (isInPip) View.GONE else View.VISIBLE
+        if (isInPip) {
+            // The user may have scrolled to settings; PiP frames the clock card.
+            binding.scroll.scrollTo(0, 0)
+            pipSavedMilliseconds = showMilliseconds
+            showMilliseconds = false
+            binding.clockText.textSize = 14f
+            binding.clockText.setSingleLine(true)
+            android.util.Log.d("PiPDebug", "inPip=true textSize=${binding.clockText.textSize} " +
+                "width=${binding.clockText.width} measuredW=${binding.clockText.measuredWidth}")
+        } else {
+            showMilliseconds = pipSavedMilliseconds
+            binding.clockText.textSize = 44f
+            binding.clockText.setSingleLine(false)
+            android.util.Log.d("PiPDebug", "inPip=false textSize=${binding.clockText.textSize}")
+        }
     }
 
     override fun onStart() {
@@ -252,12 +272,14 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderClock() {
         val now = TimeRepository.nowMillis()
-        val totalSeconds = now / 1000
-        val millis = (now % 1000).toInt()
 
-        val h = (totalSeconds / 3600) % 24
-        val m = (totalSeconds / 60) % 60
-        val s = totalSeconds % 60
+        // Device's own timezone so the clock matches the status bar.
+        val cal = java.util.Calendar.getInstance()
+        cal.timeInMillis = now
+        val h = cal.get(java.util.Calendar.HOUR_OF_DAY)
+        val m = cal.get(java.util.Calendar.MINUTE)
+        val s = cal.get(java.util.Calendar.SECOND)
+        val millis = cal.get(java.util.Calendar.MILLISECOND)
 
         val hh = h.toString().padStart(2, '0')
         val mm = m.toString().padStart(2, '0')
@@ -265,7 +287,7 @@ class MainActivity : AppCompatActivity() {
 
         if (showMilliseconds) {
             binding.clockText.text = getString(
-                R.string.clock_hms_ms, hh, mm, ss, millis / 100
+                R.string.clock_hms_ms, hh, mm, ss, millis
             )
         } else {
             binding.clockText.text = getString(R.string.clock_hms, hh, mm, ss)
@@ -273,7 +295,7 @@ class MainActivity : AppCompatActivity() {
 
         // Countdown bar: fill over the last 3 seconds of every minute.
         if (countdownEnabled) {
-            val secondsIntoMinute = totalSeconds % 60
+            val secondsIntoMinute = cal.get(java.util.Calendar.SECOND)
             val countdownWindow = 3
             if (secondsIntoMinute >= 60 - countdownWindow) {
                 val remaining = 60 - secondsIntoMinute - 1
