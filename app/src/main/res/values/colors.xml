@@ -3,6 +3,10 @@
     <color name="ms_accent">#FF8800</color>
     <color name="countdown_green">#17A34A</color>
 
+    <!-- Design picker (Sudoku style): active/inactive theme option labels. -->
+    <color name="theme_option_active">#FF8800</color>
+    <color name="theme_option_inactive">#8d8d90</color>
+
     <!-- Section header outside the cards (drawer settings list). -->
     <style name="SettingsSectionHeader">
         <item name="android:layout_width">wrap_content</item>

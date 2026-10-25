@@ -53,14 +53,7 @@ class SettingsActivity : AppCompatActivity() {
         super.onResume()
         // Dark mode change may have recreated the activity; reflect stored value.
         settings = SettingsRepository.load()
-        val darkMode = SettingsRepository.loadDarkMode()
-        binding.darkModeGroup.check(
-            when (darkMode) {
-                null -> R.id.darkModeSystem
-                true -> R.id.darkModeOn
-                false -> R.id.darkModeOff
-            }
-        )
+        applyDarkModeState()
         renderSyncState()
     }
 
@@ -175,13 +168,67 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun setupDarkMode() {
-        binding.darkModeGroup.setOnCheckedChangeListener { _, checkedId ->
-            when (checkedId) {
-                R.id.darkModeSystem -> SettingsRepository.setDarkMode(null)
-                R.id.darkModeOn -> SettingsRepository.setDarkMode(true)
-                R.id.darkModeOff -> SettingsRepository.setDarkMode(false)
+        // Sudoku design-picker semantics: the "theo hệ thống" switch overrides
+        // the Light/Dark radios; radios are disabled while it is on.
+        binding.darkModeSystem.addOnSwitchChangeListener(
+            object : androidx.appcompat.widget.SeslSwitchBar.OnSwitchChangeListener {
+                override fun onSwitchChanged(
+                    switchView: androidx.appcompat.widget.SwitchCompat, isChecked: Boolean
+                ) {
+                    SettingsRepository.setDarkMode(if (isChecked) null else false)
+                    binding.darkModeOff.isChecked = true
+                    setThemeOptionsEnabled(enabled = !isChecked)
+                }
+            }
+        )
+        binding.darkModeOff.setOnCheckedChangeListener { _, checked ->
+            if (checked) {
+                SettingsRepository.setDarkMode(false)
+                binding.darkModeSystem.setChecked(false)
+                highlightThemeOption(isDark = false)
             }
         }
+        binding.darkModeOn.setOnCheckedChangeListener { _, checked ->
+            if (checked) {
+                SettingsRepository.setDarkMode(true)
+                binding.darkModeSystem.setChecked(false)
+                highlightThemeOption(isDark = true)
+            }
+        }
+        // Whole tile is tappable, like the Sudoku preview.
+        binding.lightOption.setOnClickListener { binding.darkModeOff.isChecked = true }
+        binding.darkOption.setOnClickListener { binding.darkModeOn.isChecked = true }
+        applyDarkModeState()
+    }
+
+    /** Reflects stored prefs into the picker without re-firing listeners. */
+    private fun applyDarkModeState() {
+        val darkMode = SettingsRepository.loadDarkMode()
+        val followSystem = darkMode == null
+        binding.darkModeSystem.setChecked(followSystem)
+        if (followSystem) {
+            binding.darkModeOff.isChecked = true
+        } else {
+            binding.darkModeOn.isChecked = darkMode == true
+        }
+        setThemeOptionsEnabled(enabled = !followSystem)
+        highlightThemeOption(isDark = darkMode == true)
+    }
+
+    private fun setThemeOptionsEnabled(enabled: Boolean) {
+        binding.darkModeOff.isEnabled = enabled
+        binding.darkModeOn.isEnabled = enabled
+        binding.lightOption.isEnabled = enabled
+        binding.darkOption.isEnabled = enabled
+        binding.lightOption.alpha = if (enabled) 1f else 0.4f
+        binding.darkOption.alpha = if (enabled) 1f else 0.4f
+    }
+
+    private fun highlightThemeOption(isDark: Boolean) {
+        val active = ContextCompat.getColor(this, R.color.theme_option_active)
+        val inactive = ContextCompat.getColor(this, R.color.theme_option_inactive)
+        binding.lightLabel.setTextColor(if (isDark) inactive else active)
+        binding.darkLabel.setTextColor(if (isDark) active else inactive)
     }
 
     private fun launchBenchmark() {

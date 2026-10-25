@@ -12,8 +12,10 @@ Android app "Đồng hồ săn sale" — đồng hồ mili-giây chính xác cao
 - PiP "thu nhỏ đồng hồ": thẻ ngang ratio 2.39:1, chỉ clock + countdown bar
 - Drawer (NavDrawerLayout) chỉ là menu icon đơn giản kiểu Sudoku: một dòng
   "Cài đặt" → mở `SettingsActivity` fullscreen (ToolbarLayout + nút back,
-  các thẻ bo tròn `RoundedLinearLayout` + style `SettingsCard`; dark mode là
-  RadioGroup trong đó). KHÔNG nhét tùy chỉnh vào drawer, KHÔNG có menu 3 chấm.
+  các thẻ bo tròn `RoundedLinearLayout` + style `SettingsCard`). Phần Giao diện
+  là design picker kiểu Sudoku: 2 ô xem trước Sáng/Tối (radio + label cam) và
+  switch "Nền: theo hệ thống" override 2 radio (bật → radio mờ đi).
+  KHÔNG nhét tùy chỉnh vào drawer, KHÔNG có menu 3 chấm.
 
 ## Lệnh build
 

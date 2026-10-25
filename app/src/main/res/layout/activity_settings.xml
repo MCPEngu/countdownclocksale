@@ -148,53 +148,101 @@
                     android:text="@string/color_reset" />
             </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 
-            <!-- Giao diện -->
-            <androidx.appcompat.widget.AppCompatTextView
-                style="@style/SettingsSectionHeader"
-                android:layout_marginTop="24dp"
-                android:text="@string/appearance_section" />
-
+            <!-- Giao diện — Design picker (Sudoku style): Light/Dark previews
+                 with radios + "theo hệ thống" switch that overrides them. -->
             <dev.oneuiproject.oneui.widget.RoundedLinearLayout
                 style="@style/SettingsCard"
+                android:layout_marginTop="24dp"
                 android:background="?android:colorBackground"
                 app:roundedCorners="all">
 
-                <RadioGroup
-                    android:id="@+id/darkModeGroup"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical">
+                    android:orientation="horizontal"
+                    android:baselineAligned="false">
 
-                    <androidx.appcompat.widget.AppCompatRadioButton
-                        android:id="@+id/darkModeSystem"
-                        android:layout_width="match_parent"
+                    <LinearLayout
+                        android:id="@+id/lightOption"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:minHeight="44dp"
-                        android:textSize="16sp"
-                        android:text="@string/dark_follow_system" />
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:gravity="center_horizontal"
+                        android:paddingTop="8dp"
+                        android:paddingBottom="8dp">
 
-                    <androidx.appcompat.widget.AppCompatRadioButton
-                        android:id="@+id/darkModeOn"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:minHeight="44dp"
-                        android:textSize="16sp"
-                        android:text="@string/dark_on" />
+                        <ImageView
+                            android:layout_width="96dp"
+                            android:layout_height="64dp"
+                            android:importantForAccessibility="no"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/theme_preview_light" />
 
-                    <androidx.appcompat.widget.AppCompatRadioButton
-                        android:id="@+id/darkModeOff"
-                        android:layout_width="match_parent"
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:id="@+id/lightLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:textSize="15sp"
+                            android:textColor="@color/theme_option_active"
+                            android:text="@string/theme_light" />
+
+                        <androidx.appcompat.widget.AppCompatRadioButton
+                            android:id="@+id/darkModeOff"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/darkOption"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:minHeight="44dp"
-                        android:textSize="16sp"
-                        android:text="@string/dark_off" />
-                </RadioGroup>
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:gravity="center_horizontal"
+                        android:paddingTop="8dp"
+                        android:paddingBottom="8dp">
+
+                        <ImageView
+                            android:layout_width="96dp"
+                            android:layout_height="64dp"
+                            android:importantForAccessibility="no"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/theme_preview_dark" />
+
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:id="@+id/darkLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:textSize="15sp"
+                            android:text="@string/theme_dark"
+                            android:textColor="@color/theme_option_inactive" />
+
+                        <androidx.appcompat.widget.AppCompatRadioButton
+                            android:id="@+id/darkModeOn"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/systemDefaultLabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:paddingTop="14dp"
+                    android:textSize="17sp"
+                    android:text="@string/dark_follow_system" />
+
+                <androidx.appcompat.widget.SeslSwitchBar
+                    android:id="@+id/darkModeSystem"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp" />
             </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
