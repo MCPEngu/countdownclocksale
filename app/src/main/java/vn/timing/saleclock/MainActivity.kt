@@ -49,6 +49,9 @@ class MainActivity : AppCompatActivity() {
     private var settings = SettingsRepository.load()
     private var pipSavedMilliseconds = true
 
+    /** Second-of-minute the user pinned for sale hunting (null = none). */
+    private var targetSecond: Int? = null
+
     private val ticker = object : Runnable {
         override fun run() {
             renderClock()
@@ -73,6 +76,12 @@ class MainActivity : AppCompatActivity() {
         TimeRepository.setPreferredServer(
             SettingsRepository.loadPreferredServer()
         )
+        // Re-apply persisted night mode — setDefaultNightMode is process state,
+        // lost on every restart otherwise (Sudoku/Common-Utils pattern).
+        SettingsRepository.loadDarkMode()?.let { SettingsRepository.setDarkMode(it) }
+            ?: androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
+                androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+            )
 
         setupToolbar()
         setupDrawer()
@@ -81,6 +90,11 @@ class MainActivity : AppCompatActivity() {
 
         binding.tapToAdjust.setOnClickListener {
             SettingsRepository.setShowMilliseconds(!settings.showMilliseconds)
+        }
+        // Tap the clock itself → a OneUI-styled list popup with 00–59 seconds;
+        // picking one starts a countdown anchor for that second (sale hunting).
+        binding.clockText.setOnClickListener {
+            showSecondsPopup()
         }
 
         renderSyncState()
@@ -91,6 +105,60 @@ class MainActivity : AppCompatActivity() {
         // action bar out of the way so the icon stays tappable.
         binding.toolbar.setNavigationButtonOnClickListener {
             binding.toolbar.open()
+        }
+        setupOverflowMenu()
+    }
+
+    /** 3-dot button pinned to the toolbar's right edge (My Files style). */
+    private fun setupOverflowMenu() {
+        binding.toolbar.post {
+            try {
+                val appbar = window.decorView as android.view.ViewGroup
+                val more = androidx.appcompat.widget.AppCompatImageButton(this).apply {
+                    setBackgroundResource(android.R.color.transparent)
+                    setImageResource(R.drawable.ic_more_vert)
+                    setPadding(dp(14), dp(14), dp(14), dp(14))
+                    contentDescription = getString(R.string.settings_title)
+                }
+                val statusH = resources.displayMetrics.let {
+                    val id = resources.getIdentifier("status_bar_height", "dimen", "android")
+                    if (id > 0) resources.getDimensionPixelSize(id) else dp(24)
+                }
+                appbar.addView(
+                    more,
+                    android.widget.FrameLayout.LayoutParams(
+                        android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                        android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                        android.view.Gravity.END
+                    ).apply { topMargin = statusH + dp(2) }
+                )
+                android.util.Log.d("MoreMenu", "added to decor")
+                more.setOnClickListener { anchor ->
+                    androidx.appcompat.widget.PopupMenu(this, anchor).apply {
+                        inflate(R.menu.menu_main)
+                        setOnMenuItemClickListener { item ->
+                            when (item.itemId) {
+                                R.id.menuitem_dark_follow_system -> {
+                                    SettingsRepository.setDarkMode(null); true
+                                }
+                                R.id.menuitem_dark_on -> {
+                                    SettingsRepository.setDarkMode(true); true
+                                }
+                                R.id.menuitem_dark_off -> {
+                                    SettingsRepository.setDarkMode(false); true
+                                }
+                                R.id.menuitem_settings -> {
+                                    binding.toolbar.open(); true
+                                }
+                                else -> false
+                            }
+                        }
+                        show()
+                    }
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("MoreMenu", "setup failed", e)
+            }
         }
     }
 
@@ -223,6 +291,32 @@ class MainActivity : AppCompatActivity() {
         if (previousShowMs != settings.showMilliseconds) renderClock()
         applyPipUiState()
         renderClock()
+    }
+
+    private fun showSecondsPopup() {
+        val labels = (0..59).map { it.toString().padStart(2, '0') }
+        val currentSecond = java.util.Calendar.getInstance().get(java.util.Calendar.SECOND)
+
+        val popup = androidx.appcompat.widget.ListPopupWindow(this)
+        popup.setAdapter(
+            ArrayAdapter(
+                this, android.R.layout.simple_list_item_1, labels
+            ).also { it.setDropDownViewResource(android.R.layout.simple_list_item_1) }
+        )
+        popup.width = dp(180)
+        popup.horizontalOffset = dp(-40)
+        popup.verticalOffset = dp(-((binding.clockText.height / 2) + 8))
+        popup.anchorView = binding.clockText
+        popup.isModal = true
+        popup.setSelection(currentSecond)
+        popup.setOnItemClickListener { _, _, position, _ ->
+            targetSecond = position
+            popup.dismiss()
+            Toast.makeText(
+                this, getString(R.string.target_second_set, position), Toast.LENGTH_SHORT
+            ).show()
+        }
+        popup.show()
     }
 
     private fun launchBenchmark() {
@@ -393,8 +487,19 @@ class MainActivity : AppCompatActivity() {
         val mm = m.toString().padStart(2, '0')
         val ss = s.toString().padStart(2, '0')
         val window = settings.countdownWindowSeconds
-        val inWindow = settings.countdownEnabled &&
-            s >= 60 - window
+        val anchor = targetSecond
+        val anchorSecond = anchor ?: 0
+        val windowStart = (anchorSecond - window + 60) % 60
+        val inWindow = settings.countdownEnabled && when (anchor) {
+            null -> s >= 60 - window && s < 60
+            else -> if (anchorSecond >= window - 1) s >= windowStart && s < anchorSecond
+                    else s >= windowStart || s < anchorSecond
+        }
+        val secondsIntoWindow = when {
+            !inWindow -> 0
+            anchor == null -> s - (60 - window)
+            else -> ((s - windowStart) + 60) % 60
+        }
 
         if (settings.showMilliseconds) {
             val hms = "$hh:$mm:$ss"
@@ -449,23 +554,19 @@ class MainActivity : AppCompatActivity() {
             binding.clockText.text = text
         }
 
-        // Countdown sweep: N → 0 across the last N seconds of the minute.
+        // Countdown sweep: N → 0 across the last N seconds before the anchor
+        // (or the minute end when no anchor is pinned).
         binding.countdownBar.fillColor = settings.countdownBarColor
-        if (settings.countdownEnabled) {
-            if (inWindow) {
-                val elapsed = s - (60 - window)
-                val fraction = (elapsed + millis / 1000f) / window
-                binding.countdownBar.fraction = fraction
-                binding.countdownBar.visibility = View.VISIBLE
-            } else {
-                binding.countdownBar.fraction = 0f
-                // In PiP the bar is part of the card (like the reference);
-                // on the main screen it only appears during the countdown.
-                binding.countdownBar.visibility =
-                    if (isInPictureInPictureMode) View.VISIBLE else View.INVISIBLE
-            }
-        } else if (isInPictureInPictureMode) {
+        if (inWindow) {
+            val fraction = (secondsIntoWindow + millis / 1000f) / window
+            binding.countdownBar.fraction = fraction
             binding.countdownBar.visibility = View.VISIBLE
+        } else {
+            binding.countdownBar.fraction = 0f
+            // In PiP the bar is part of the card (like the reference);
+            // on the main screen it only appears during the countdown.
+            binding.countdownBar.visibility =
+                if (isInPictureInPictureMode) View.VISIBLE else View.INVISIBLE
         }
     }
 }

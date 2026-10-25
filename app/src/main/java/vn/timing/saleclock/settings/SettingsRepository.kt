@@ -109,6 +109,40 @@ object SettingsRepository {
         return if (saved == SERVER_AUTO) null else saved
     }
 
+    /** null = follow system (Sudoku app's autoDarkMode behavior). */
+    fun loadDarkMode(): Boolean? {
+        prefs ?: return null
+        return when (prefs!!.getString(KEY_DARK_MODE, DARK_FOLLOW_SYSTEM)) {
+            DARK_ON -> true
+            DARK_OFF -> false
+            else -> null
+        }
+    }
+
+    fun setDarkMode(mode: Boolean?) {
+        prefs?.edit()?.putString(
+            KEY_DARK_MODE,
+            when (mode) {
+                true -> DARK_ON
+                false -> DARK_OFF
+                null -> DARK_FOLLOW_SYSTEM
+            }
+        )?.apply()
+        // Same mechanism as Lemkinator/Sudoku via Common-Utils applyDarkMode().
+        androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
+            when (mode) {
+                true -> androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
+                false -> androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
+                null -> androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+            }
+        )
+    }
+
+    private const val KEY_DARK_MODE = "dark_mode"
+    private const val DARK_FOLLOW_SYSTEM = "system"
+    private const val DARK_ON = "on"
+    private const val DARK_OFF = "off"
+
     private fun defaults() = ClockSettings(
         COLOR_DEFAULT, COLOR_DEFAULT, COLOR_DEFAULT,
         DEFAULT_WINDOW, true, true,

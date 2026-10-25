@@ -37,4 +37,9 @@
     <string name="color_bar">Màu thanh đếm ngược</string>
     <string name="color_default">Mặc định</string>
     <string name="ms_label">%1$s ms</string>
+    <string name="dark_follow_system">Nền: theo hệ thống</string>
+    <string name="dark_on">Nền: tối (dark)</string>
+    <string name="dark_off">Nền: sáng (light)</string>
+    <string name="seconds_tap_hint">Chạm vào giây để bấm giờ</string>
+    <string name="target_second_set">Đã hẹn giờ ở giây %1$02d — thanh đếm sẽ chạy khi tới giây này</string>
 </resources>
