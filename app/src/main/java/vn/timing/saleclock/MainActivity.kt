@@ -10,6 +10,7 @@ import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import vn.timing.saleclock.databinding.ActivityMainBinding
 import vn.timing.saleclock.time.NtpClient
 import vn.timing.saleclock.time.TimeRepository
@@ -205,8 +206,8 @@ class MainActivity : AppCompatActivity() {
             return
         }
         val params = android.app.PictureInPictureParams.Builder()
-            // System rejects ratios outside ~0.42–2.39.
-            .setAspectRatio(android.util.Rational(3, 4))
+            // Widest legal ratio → matches the reference floating clock card.
+            .setAspectRatio(android.util.Rational(239, 100))
             .build()
         try {
             enterPictureInPictureMode(params)
@@ -224,30 +225,44 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * PiP shows only the clock card with compact HH:mm:ss; the main window
-     * keeps the full settings and millisecond clock. Safe to call any time.
-     * NOTE: binding.toolbar is the ToolbarLayout ROOT — never hide it here,
-     * a hidden root renders as a blank white PiP window.
+     * PiP mimics the reference floating clock: a wide card holding only the
+     * clock line and the countdown bar beneath it. Everything else — toolbar,
+     * helpers, settings — is hidden. Safe to call any time.
      */
     private fun applyPipUiState() {
         val inPip = isInPictureInPictureMode
         val inPipUi = if (inPip) View.GONE else View.VISIBLE
         binding.settingsSection.visibility = inPipUi
-        binding.tapToAdjust.visibility = if (inPip) View.GONE else View.VISIBLE
+        binding.tapToAdjust.visibility = inPipUi
         binding.countdownBarHelper.visibility = inPipUi
+        // The collapsing app bar draws the clipped title in PiP; hide it for
+        // the bare-card look.
+        binding.toolbar.appBarLayout.visibility = if (inPip) View.GONE else View.VISIBLE
         if (inPip) {
             // The user may have scrolled to settings; PiP frames the clock card.
             binding.scroll.scrollTo(0, 0)
+            binding.clockCard.setPadding(
+                binding.clockCard.paddingLeft, dp(10),
+                binding.clockCard.paddingRight, dp(10)
+            )
+            // Show ms in PiP like the reference (seconds black, ms orange).
             pipSavedMilliseconds = showMilliseconds
-            showMilliseconds = false
-            binding.clockText.textSize = 14f
+            showMilliseconds = true
+            binding.clockText.textSize = 26f
             binding.clockText.setSingleLine(true)
+            binding.countdownBar.visibility = View.VISIBLE
         } else {
             showMilliseconds = pipSavedMilliseconds
             binding.clockText.textSize = 44f
             binding.clockText.setSingleLine(false)
+            binding.clockCard.setPadding(
+                binding.clockCard.paddingLeft, dp(24),
+                binding.clockCard.paddingRight, dp(24)
+            )
         }
     }
+
+    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
     override fun onStart() {
         super.onStart()
@@ -293,9 +308,16 @@ class MainActivity : AppCompatActivity() {
         val ss = s.toString().padStart(2, '0')
 
         if (showMilliseconds) {
-            binding.clockText.text = getString(
-                R.string.clock_hms_ms, hh, mm, ss, millis
+            val hms = "$hh:$mm:$ss"
+            val text = android.text.SpannableString("$hms.${millis.toString().padStart(3, '0')}")
+            text.setSpan(
+                android.text.style.ForegroundColorSpan(
+                    ContextCompat.getColor(this, R.color.ms_accent)
+                ),
+                hms.length + 1, text.length,
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
             )
+            binding.clockText.text = text
         } else {
             binding.clockText.text = getString(R.string.clock_hms, hh, mm, ss)
         }
@@ -312,8 +334,13 @@ class MainActivity : AppCompatActivity() {
                 binding.countdownBar.visibility = View.VISIBLE
             } else {
                 binding.countdownBar.progress = 0
-                binding.countdownBar.visibility = View.INVISIBLE
+                // In PiP the bar is part of the card (like the reference);
+                // on the main screen it only appears during the countdown.
+                binding.countdownBar.visibility =
+                    if (isInPictureInPictureMode) View.VISIBLE else View.INVISIBLE
             }
+        } else if (isInPictureInPictureMode) {
+            binding.countdownBar.visibility = View.VISIBLE
         }
     }
 }
