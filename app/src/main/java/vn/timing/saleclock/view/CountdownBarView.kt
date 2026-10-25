@@ -27,6 +27,15 @@ class CountdownBarView @JvmOverloads constructor(
             invalidate()
         }
 
+    /** 0 = built-in green. */
+    var fillColor: Int = 0xFF17A34A.toInt()
+        set(value) {
+            field = if (value == 0) 0xFF17A34A.toInt() else value
+            fillPaint.color = field
+            leadPaint.color = field
+            invalidate()
+        }
+
     private val dp = resources.displayMetrics.density
 
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {

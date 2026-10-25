@@ -15,10 +15,6 @@ import android.content.SharedPreferences
  */
 object TimeRepository {
 
-    const val PREFS_NAME = "sale_clock_prefs"
-    const val KEY_PREFERRED_SERVER = "preferred_ntp_server"
-    const val SERVER_AUTO = "auto"
-
     var timeSource: String = "system"
         set(value) {
             field = value
@@ -40,8 +36,6 @@ object TimeRepository {
     private val syncLock = Any()
     private val listeners = mutableListOf<() -> Unit>()
 
-    private var prefs: SharedPreferences? = null
-
     sealed interface SyncState {
         data object Idle : SyncState
         data object Syncing : SyncState
@@ -49,16 +43,9 @@ object TimeRepository {
         data object Failed : SyncState
     }
 
-    fun init(context: Context) {
-        prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val saved = prefs?.getString(KEY_PREFERRED_SERVER, SERVER_AUTO) ?: SERVER_AUTO
-        preferredServer = if (saved == SERVER_AUTO) null else saved
-    }
-
-    /** @param server one of NtpClient.servers or SERVER_AUTO. */
-    fun setPreferredServer(server: String) {
-        prefs?.edit()?.putString(KEY_PREFERRED_SERVER, server)?.apply()
-        preferredServer = if (server == SERVER_AUTO) null else server
+    /** @param server one of NtpClient.servers or null for auto. */
+    fun setPreferredServer(server: String?) {
+        preferredServer = server
         listeners.forEach { it() }
     }
 

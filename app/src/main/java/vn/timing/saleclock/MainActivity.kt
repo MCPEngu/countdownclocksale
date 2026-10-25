@@ -1,6 +1,5 @@
 package vn.timing.saleclock
 
-import android.animation.ValueAnimator
 import android.content.res.Configuration
 import android.os.Bundle
 import android.os.Handler
@@ -10,30 +9,45 @@ import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.SeslSeekBar
 import androidx.core.content.ContextCompat
+import androidx.picker3.app.SeslColorPickerDialog
 import vn.timing.saleclock.databinding.ActivityMainBinding
+import vn.timing.saleclock.settings.SettingsRepository
 import vn.timing.saleclock.time.NtpClient
 import vn.timing.saleclock.time.TimeRepository
+import vn.timing.saleclock.view.CountdownBarView
 
 /**
- * Main screen: big HH:mm:ss.mmm clock, time-source selector, 3s countdown bar,
- * and the button that enters picture-in-picture (the "minimized clock").
+ * Main screen: clock card + "minimize" (PiP) button. Everything else lives in
+ * the navigation drawer: NTP server picker, benchmark, countdown window size
+ * and the three configurable colors.
  */
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
 
+    private val drawer: android.view.View get() = binding.drawerContent
+    private val drawerServerSpinner: android.widget.Spinner get() = drawer.findViewById(R.id.serverSpinner)
+    private val drawerBenchmarkButton: android.widget.Button get() = drawer.findViewById(R.id.benchmarkButton)
+    private val drawerBenchmarkResult: android.widget.TextView get() = drawer.findViewById(R.id.benchmarkResult)
+    private val drawerCountdownSwitch: androidx.appcompat.widget.SeslSwitchBar get() = drawer.findViewById(R.id.countdownSwitch)
+    private val drawerWindowSeek: androidx.appcompat.widget.SeslSeekBar get() = drawer.findViewById(R.id.windowSeek)
+    private val drawerWindowValue: android.widget.TextView get() = drawer.findViewById(R.id.windowValue)
+    private val drawerTimeColorButton: android.widget.Button get() = drawer.findViewById(R.id.timeColorButton)
+    private val drawerSecondColorButton: android.widget.Button get() = drawer.findViewById(R.id.secondColorButton)
+    private val drawerBarColorButton: android.widget.Button get() = drawer.findViewById(R.id.barColorButton)
+    private val drawerSyncStatus: android.widget.TextView get() = drawer.findViewById(R.id.syncStatus)
+
     private val handler = Handler(Looper.getMainLooper())
-    private var msAnimator: ValueAnimator? = null
     private var resyncRunner: Runnable? = null
     private lateinit var serverNames: Array<String>
     private lateinit var serverValues: Array<String>
 
     private val NTP_SERVERS = NtpClient.servers
 
-    private var showMilliseconds = true
+    private var settings = SettingsRepository.load()
     private var pipSavedMilliseconds = true
-    private var countdownEnabled = true
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -45,6 +59,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private val repoListener = { runOnUiThread { renderSyncState() } }
+    private val settingsListener = { runOnUiThread { onSettingsChanged() } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -52,93 +67,172 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         TimeRepository.addListener(repoListener)
-        TimeRepository.init(applicationContext)
+        SettingsRepository.init(applicationContext)
+        SettingsRepository.addListener(settingsListener)
+        settings = SettingsRepository.load()
+        TimeRepository.setPreferredServer(
+            SettingsRepository.loadPreferredServer()
+        )
 
         setupToolbar()
-        setupTimeSourceToggle()
-        setupServerPicker()
-        setupCountdownToggle()
+        setupDrawer()
         setupMinimizeButton()
-        // Entering PiP recreates the activity (no configChanges), so the new
-        // instance must apply the compact layout itself.
         applyPipUiState()
 
         binding.tapToAdjust.setOnClickListener {
-            showMilliseconds = !showMilliseconds
-            renderClock()
+            SettingsRepository.setShowMilliseconds(!settings.showMilliseconds)
         }
 
         renderSyncState()
     }
 
     private fun setupToolbar() {
-        setSupportActionBar(binding.toolbar.toolbar)
-        supportActionBar?.apply {
-            setDisplayHomeAsUpEnabled(false)
-            title = getString(R.string.clock_title)
+        // DrawerLayout supplies its own hamburger navigation button; keep the
+        // action bar out of the way so the icon stays tappable.
+        binding.toolbar.setNavigationButtonOnClickListener {
+            binding.toolbar.open()
         }
     }
 
-    private fun setupTimeSourceToggle() {
-        fun syncUi() {
-            val isNtp = TimeRepository.timeSource == "ntp"
-            binding.sourceNtp.isSelected = isNtp
-            binding.sourceSystem.isSelected = !isNtp
-            binding.sourceNtp.alpha = if (isNtp) 1f else 0.55f
-            binding.sourceSystem.alpha = if (isNtp) 0.55f else 1f
-        }
+    private fun setupDrawer() {
 
-        binding.sourceNtp.setOnClickListener {
-            TimeRepository.timeSource = "ntp"
-            syncUi()
-            launchNtpSync()
-        }
-        binding.sourceSystem.setOnClickListener {
-            TimeRepository.timeSource = "system"
-            syncUi()
-        }
-        syncUi()
-    }
-
-    private fun setupServerPicker() {
+        // NTP server picker
         serverNames = arrayOf(
             getString(R.string.server_auto),
             getString(R.string.server_cloudflare),
             getString(R.string.server_google),
             getString(R.string.server_pool),
         )
-        // Index 0 = auto; 1..3 map to NtpClient.servers[0..2]
-        serverValues = arrayOf(TimeRepository.SERVER_AUTO) + NTP_SERVERS
+        serverValues = arrayOf(SettingsRepository.SERVER_AUTO) + NTP_SERVERS
 
-        binding.serverSpinner.adapter = ArrayAdapter(
+        drawerServerSpinner.adapter = ArrayAdapter(
             this, android.R.layout.simple_spinner_item, serverNames
         ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
 
-        binding.serverSpinner.setSelection(
-            serverValues.indexOf(TimeRepository.preferredServer ?: TimeRepository.SERVER_AUTO)
+        drawerServerSpinner.setSelection(
+            serverValues.indexOf(TimeRepository.preferredServer ?: SettingsRepository.SERVER_AUTO)
         )
-        binding.serverSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
-                val value = serverValues[pos]
-                if (value != (TimeRepository.preferredServer ?: TimeRepository.SERVER_AUTO)) {
-                    TimeRepository.setPreferredServer(value)
-                    if (TimeRepository.timeSource == "ntp") launchNtpSync()
+        drawerServerSpinner.onItemSelectedListener =
+            object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
+                    val value = serverValues[pos]
+                    val current = TimeRepository.preferredServer
+                        ?: SettingsRepository.SERVER_AUTO
+                    if (value != current) {
+                        SettingsRepository.setPreferredServer(value)
+                        TimeRepository.setPreferredServer(
+                            if (value == SettingsRepository.SERVER_AUTO) null else value
+                        )
+                        if (TimeRepository.timeSource == "ntp") launchNtpSync()
+                    }
+                }
+                override fun onNothingSelected(p: AdapterView<*>?) {}
+            }
+
+        drawerBenchmarkButton.setOnClickListener { launchBenchmark() }
+
+        // Countdown switch + window seek
+        drawerCountdownSwitch.addOnSwitchChangeListener(
+            object : androidx.appcompat.widget.SeslSwitchBar.OnSwitchChangeListener {
+                override fun onSwitchChanged(
+                    switchView: androidx.appcompat.widget.SwitchCompat, isChecked: Boolean
+                ) {
+                    SettingsRepository.setCountdownEnabled(isChecked)
                 }
             }
-            override fun onNothingSelected(p: AdapterView<*>?) {}
-        }
+        )
+        drawerCountdownSwitch.setChecked(settings.countdownEnabled)
 
-        binding.benchmarkButton.setOnClickListener { launchBenchmark() }
+        drawerWindowSeek.max = SettingsRepository.MAX_WINDOW - 1 // min 1s
+        drawerWindowSeek.progress = settings.countdownWindowSeconds - 1
+        drawerWindowSeek.setOnSeekBarChangeListener(
+            object : SeslSeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(
+                    seekBar: SeslSeekBar, progress: Int, fromUser: Boolean
+                ) {
+                    if (fromUser) {
+                        val seconds = progress + 1
+                        drawerWindowValue.text =
+                            getString(R.string.countdown_window_value, seconds)
+                        SettingsRepository.setCountdownWindow(seconds)
+                    }
+                }
+                override fun onStartTrackingTouch(seekBar: SeslSeekBar) {}
+                override fun onStopTrackingTouch(seekBar: SeslSeekBar) {}
+            }
+        )
+        drawerWindowValue.text = getString(
+            R.string.countdown_window_value, settings.countdownWindowSeconds
+        )
+
+        // Colors
+        drawerTimeColorButton.setOnClickListener {
+            showColorPicker(
+                settings.timeColor,
+                SettingsRepository::setTimeColor,
+                drawerTimeColorButton
+            )
+        }
+        drawerSecondColorButton.setOnClickListener {
+            showColorPicker(
+                settings.countdownSecondColor,
+                SettingsRepository::setSecondColor,
+                drawerSecondColorButton
+            )
+        }
+        drawerBarColorButton.setOnClickListener {
+            showColorPicker(
+                settings.countdownBarColor,
+                SettingsRepository::setBarColor,
+                drawerBarColorButton
+            )
+        }
+    }
+
+    private fun showColorPicker(
+        current: Int,
+        setter: (Int) -> Unit,
+        button: android.widget.Button,
+    ) {
+        val initial = if (current == SettingsRepository.COLOR_DEFAULT)
+            ContextCompat.getColor(this, R.color.ms_accent) else current
+        val listener = SeslColorPickerDialog.OnColorSetListener { color ->
+            setter(color)
+            updateColorButtonLabel(button, color)
+        }
+        val dialog = SeslColorPickerDialog(
+            this, listener, initial, intArrayOf(), false
+        ).apply {
+            setNewColor(initial)
+            show()
+        }
+    }
+
+    private fun updateColorButtonLabel(button: android.widget.Button, color: Int) {
+        // Visual feedback: tint the button text with the chosen color.
+        button.setTextColor(
+            if (color == SettingsRepository.COLOR_DEFAULT)
+                ContextCompat.getColor(this, android.R.color.primary_text_dark)
+            else color
+        )
+    }
+
+    private fun onSettingsChanged() {
+        val previousShowMs = settings.showMilliseconds
+        settings = SettingsRepository.load()
+        if (previousShowMs != settings.showMilliseconds) renderClock()
+        applyPipUiState()
+        renderClock()
     }
 
     private fun launchBenchmark() {
-        binding.benchmarkButton.isEnabled = false
-        binding.benchmarkResult.text = getString(R.string.benchmark_running)
+        drawerBenchmarkButton.isEnabled = false
+        drawerBenchmarkResult.text = getString(R.string.benchmark_running)
         Thread {
             val stats = TimeRepository.benchmarkBlocking()
             runOnUiThread {
-                binding.benchmarkButton.isEnabled = true
-                binding.benchmarkResult.text = if (stats.isEmpty()) {
+                drawerBenchmarkButton.isEnabled = true
+                drawerBenchmarkResult.text = if (stats.isEmpty()) {
                     getString(R.string.ntp_fallback)
                 } else {
                     stats.joinToString("\n") { stat ->
@@ -151,15 +245,6 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }.start()
-    }
-
-    private fun setupCountdownToggle() {
-        binding.countdownSwitch.addOnSwitchChangeListener { _, isChecked ->
-            countdownEnabled = isChecked
-            binding.countdownBar.visibility =
-                if (isChecked) View.VISIBLE else View.INVISIBLE
-        }
-        binding.countdownSwitch.setChecked(true)
     }
 
     private fun setupMinimizeButton() {
@@ -185,15 +270,15 @@ class MainActivity : AppCompatActivity() {
             TimeRepository.SyncState.Idle -> ""
         }
         binding.syncStatus.text = text
+        drawerSyncStatus.text = text
         if (TimeRepository.lastSyncResult is TimeRepository.SyncState.Failed) {
             TimeRepository.timeSource = "system"
-            binding.sourceSystem.performClick()
         }
     }
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (countdownEnabled || showMilliseconds) {
+        if (settings.countdownEnabled || settings.showMilliseconds) {
             enterPip()
         }
     }
@@ -205,6 +290,7 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.pip_note, Toast.LENGTH_SHORT).show()
             return
         }
+        binding.toolbar.close()
         val params = android.app.PictureInPictureParams.Builder()
             // Widest legal ratio → matches the reference floating clock card.
             .setAspectRatio(android.util.Rational(239, 100))
@@ -246,13 +332,13 @@ class MainActivity : AppCompatActivity() {
                 binding.clockCard.paddingRight, dp(10)
             )
             // Show ms in PiP like the reference (seconds black, ms orange).
-            pipSavedMilliseconds = showMilliseconds
-            showMilliseconds = true
+            pipSavedMilliseconds = settings.showMilliseconds
+            settings = settings.copy(showMilliseconds = true)
             binding.clockText.textSize = 26f
             binding.clockText.setSingleLine(true)
             binding.countdownBar.visibility = View.VISIBLE
         } else {
-            showMilliseconds = pipSavedMilliseconds
+            settings = settings.copy(showMilliseconds = pipSavedMilliseconds)
             binding.clockText.textSize = 44f
             binding.clockText.setSingleLine(false)
             binding.clockCard.setPadding(
@@ -287,8 +373,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        msAnimator?.cancel()
         TimeRepository.removeListener(repoListener)
+        SettingsRepository.removeListener(settingsListener)
         super.onDestroy()
     }
 
@@ -306,10 +392,21 @@ class MainActivity : AppCompatActivity() {
         val hh = h.toString().padStart(2, '0')
         val mm = m.toString().padStart(2, '0')
         val ss = s.toString().padStart(2, '0')
+        val window = settings.countdownWindowSeconds
+        val inWindow = settings.countdownEnabled &&
+            s >= 60 - window
 
-        if (showMilliseconds) {
+        if (settings.showMilliseconds) {
             val hms = "$hh:$mm:$ss"
             val text = android.text.SpannableString("$hms.${millis.toString().padStart(3, '0')}")
+
+            // Time color (custom or default primary).
+            if (settings.timeColor != SettingsRepository.COLOR_DEFAULT) {
+                text.setSpan(
+                    android.text.style.ForegroundColorSpan(settings.timeColor),
+                    0, hms.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+            }
             text.setSpan(
                 android.text.style.ForegroundColorSpan(
                     ContextCompat.getColor(this, R.color.ms_accent)
@@ -317,26 +414,47 @@ class MainActivity : AppCompatActivity() {
                 hms.length + 1, text.length,
                 android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
             )
-            // During the countdown window the running second turns green.
-            if (countdownEnabled && cal.get(java.util.Calendar.SECOND) >= 57) {
+            // During the countdown window the running second turns green/custom.
+            if (inWindow) {
+                val secondColor = if (settings.countdownSecondColor !=
+                    SettingsRepository.COLOR_DEFAULT
+                ) settings.countdownSecondColor
+                else ContextCompat.getColor(this, R.color.countdown_green)
                 text.setSpan(
-                    android.text.style.ForegroundColorSpan(0xFF17A34A.toInt()),
+                    android.text.style.ForegroundColorSpan(secondColor),
                     hms.length - 2, hms.length,
                     android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                 )
             }
             binding.clockText.text = text
         } else {
-            binding.clockText.text = getString(R.string.clock_hms, hh, mm, ss)
+            val text = android.text.SpannableString(getString(R.string.clock_hms, hh, mm, ss))
+            if (settings.timeColor != SettingsRepository.COLOR_DEFAULT) {
+                text.setSpan(
+                    android.text.style.ForegroundColorSpan(settings.timeColor),
+                    0, text.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+            }
+            if (inWindow) {
+                val secondColor = if (settings.countdownSecondColor !=
+                    SettingsRepository.COLOR_DEFAULT
+                ) settings.countdownSecondColor
+                else ContextCompat.getColor(this, R.color.countdown_green)
+                text.setSpan(
+                    android.text.style.ForegroundColorSpan(secondColor),
+                    text.length - 2, text.length,
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+            }
+            binding.clockText.text = text
         }
 
-        // Countdown sweep: 3 → 0 across the last three seconds of the minute.
-        if (countdownEnabled) {
-            val secondsIntoMinute = cal.get(java.util.Calendar.SECOND)
-            val countdownWindow = 3
-            if (secondsIntoMinute >= 60 - countdownWindow) {
-                val elapsed = secondsIntoMinute - (60 - countdownWindow)
-                val fraction = (elapsed + millis / 1000f) / countdownWindow
+        // Countdown sweep: N → 0 across the last N seconds of the minute.
+        binding.countdownBar.fillColor = settings.countdownBarColor
+        if (settings.countdownEnabled) {
+            if (inWindow) {
+                val elapsed = s - (60 - window)
+                val fraction = (elapsed + millis / 1000f) / window
                 binding.countdownBar.fraction = fraction
                 binding.countdownBar.visibility = View.VISIBLE
             } else {
