@@ -58,6 +58,9 @@ class MainActivity : AppCompatActivity() {
         setupServerPicker()
         setupCountdownToggle()
         setupMinimizeButton()
+        // Entering PiP recreates the activity (no configChanges), so the new
+        // instance must apply the compact layout itself.
+        applyPipUiState()
 
         binding.tapToAdjust.setOnClickListener {
             showMilliseconds = !showMilliseconds
@@ -217,28 +220,32 @@ class MainActivity : AppCompatActivity() {
         newConfig: Configuration
     ) {
         super.onPictureInPictureModeChanged(isInPip, newConfig)
-        // In PiP show only the clock card; full settings return on expand.
-        // NOTE: binding.toolbar is the ToolbarLayout ROOT — never hide it here,
-        // a hidden root renders as a blank white PiP window.
-        val inPipUi = if (isInPip) View.GONE else View.VISIBLE
+        applyPipUiState()
+    }
+
+    /**
+     * PiP shows only the clock card with compact HH:mm:ss; the main window
+     * keeps the full settings and millisecond clock. Safe to call any time.
+     * NOTE: binding.toolbar is the ToolbarLayout ROOT — never hide it here,
+     * a hidden root renders as a blank white PiP window.
+     */
+    private fun applyPipUiState() {
+        val inPip = isInPictureInPictureMode
+        val inPipUi = if (inPip) View.GONE else View.VISIBLE
         binding.settingsSection.visibility = inPipUi
-        binding.tapToAdjust.visibility = if (isInPip) View.GONE else View.VISIBLE
-        binding.countdownBarHelper.visibility =
-            if (isInPip) View.GONE else View.VISIBLE
-        if (isInPip) {
+        binding.tapToAdjust.visibility = if (inPip) View.GONE else View.VISIBLE
+        binding.countdownBarHelper.visibility = inPipUi
+        if (inPip) {
             // The user may have scrolled to settings; PiP frames the clock card.
             binding.scroll.scrollTo(0, 0)
             pipSavedMilliseconds = showMilliseconds
             showMilliseconds = false
             binding.clockText.textSize = 14f
             binding.clockText.setSingleLine(true)
-            android.util.Log.d("PiPDebug", "inPip=true textSize=${binding.clockText.textSize} " +
-                "width=${binding.clockText.width} measuredW=${binding.clockText.measuredWidth}")
         } else {
             showMilliseconds = pipSavedMilliseconds
             binding.clockText.textSize = 44f
             binding.clockText.setSingleLine(false)
-            android.util.Log.d("PiPDebug", "inPip=false textSize=${binding.clockText.textSize}")
         }
     }
 
