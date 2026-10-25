@@ -25,8 +25,14 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
+    }
+
+    kotlin {
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
+        }
     }
 
     buildFeatures {
@@ -39,6 +45,7 @@ dependencies {
     implementation(libs.sesl.appcompat)
     implementation(libs.sesl.core)
     implementation(libs.sesl.material)
+    implementation(libs.sesl.preference)
     implementation(libs.androidx.activity)
     implementation(libs.androidx.annotation)
 }

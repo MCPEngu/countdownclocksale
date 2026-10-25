@@ -2,46 +2,4 @@
 <resources>
     <color name="ms_accent">#FF8800</color>
     <color name="countdown_green">#17A34A</color>
-
-    <!-- Design picker (Sudoku style): active/inactive theme option labels. -->
-    <color name="theme_option_active">#FF8800</color>
-    <color name="theme_option_inactive">#8d8d90</color>
-
-    <!-- Section header outside the cards (drawer settings list). -->
-    <style name="SettingsSectionHeader">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">24dp</item>
-        <item name="android:layout_marginBottom">8dp</item>
-        <item name="android:paddingStart">4dp</item>
-        <item name="android:textSize">14sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:textColor">#8d8d90</item>
-    </style>
-
-    <!-- Rounded group card: Samsung-settings style container. -->
-    <style name="SettingsCard">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:orientation">vertical</item>
-        <item name="android:paddingStart">16dp</item>
-        <item name="android:paddingEnd">16dp</item>
-        <item name="android:paddingTop">14dp</item>
-        <item name="android:paddingBottom">14dp</item>
-    </style>
-
-    <!-- Primary row text inside a card. -->
-    <style name="SettingsEntryLabel">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:textSize">16sp</item>
-    </style>
-
-    <!-- Secondary/summary text inside a card. -->
-    <style name="SettingsEntrySummary">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:textSize">13sp</item>
-        <item name="android:textColor">#8d8d90</item>
-    </style>
 </resources>
