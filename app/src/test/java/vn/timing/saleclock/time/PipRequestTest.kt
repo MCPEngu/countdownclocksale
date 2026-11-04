@@ -37,4 +37,31 @@ class PipRequestTest {
             PipRequest.clear()
         }
     }
+
+    /** The focus-time consumption: true once, then the request is gone. */
+    @Test
+    fun consumeIfFresh_consumesExactlyOnce() {
+        PipRequest.request()
+        try {
+            assertTrue(PipRequest.consumeIfFresh())
+            assertFalse(PipRequest.consumeIfFresh())
+        } finally {
+            PipRequest.clear()
+        }
+    }
+
+    @Test
+    fun consumeIfFresh_expiredConsumesNothing() {
+        PipRequest.request()
+        try {
+            // Not really expired, but far enough in the past for this flag.
+            assertFalse(
+                PipRequest.consumeIfFresh(
+                    unsetAt = 0L, nowUptime = PipRequest.TTL_MS
+                )
+            )
+        } finally {
+            PipRequest.clear()
+        }
+    }
 }

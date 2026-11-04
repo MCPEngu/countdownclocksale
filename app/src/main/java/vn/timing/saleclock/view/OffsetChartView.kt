@@ -137,6 +137,13 @@ class OffsetChartView @JvmOverloads constructor(
     private val path = Path()
     private val band = Path()
 
+    /** Per-draw x-label formatter, cached between frames (see onDraw). */
+    private var dateFormatter: SimpleDateFormat? = null
+    private var dateFormatterLong: Boolean? = null
+
+    /** Y labels for the current lo..hi range, cached between frames. */
+    private var yLabelCache: Pair<Pair<Double, Double>, List<Pair<Double, String>>>? = null
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val samples = segments.flatten()
@@ -158,8 +165,12 @@ class OffsetChartView @JvmOverloads constructor(
         lo = floor((lo - pad) / step) * step
         hi = ceil((hi + pad) / step) * step
 
-        val yLabels = generateSequence(lo) { it + step }.takeWhile { it <= hi + step / 2 }
-            .map { it to numbers.format(it) }.toList()
+        val yLabels = yLabelCache?.takeIf { it.first == lo to hi }?.second ?: run {
+            val computed = generateSequence(lo) { it + step }.takeWhile { it <= hi + step / 2 }
+                .map { it to numbers.format(it) }.toList()
+            yLabelCache = (lo to hi) to computed
+            computed
+        }
         val labelW = yLabels.maxOf { labelPaint.measureText(it.second) }
         val fm = labelPaint.fontMetrics
         val left = labelW + 8f * dp
@@ -179,11 +190,17 @@ class OffsetChartView @JvmOverloads constructor(
             canvas.drawText(label, left - 6f * dp, gy - (fm.ascent + fm.descent) / 2, labelPaint)
         }
 
-        // X labels: time of day, or the date over longer ranges.
-        val pattern = DateFormat.getBestDateTimePattern(
-            locale, if (toMillis - fromMillis > 2 * DAY_MS) "dM" else "Hm"
-        )
-        val dates = SimpleDateFormat(pattern, locale)
+        // X labels: time of day, or the date over longer ranges. Formatters
+        // cached per (pattern, data generation): onDraw runs every frame
+        // during the reveal animation — no per-frame ICU lookups.
+        val longRange = toMillis - fromMillis > 2 * DAY_MS
+        if (dateFormatter == null || dateFormatterLong != longRange) {
+            dateFormatterLong = longRange
+            dateFormatter = SimpleDateFormat(
+                DateFormat.getBestDateTimePattern(locale, if (longRange) "dM" else "Hm"), locale
+            )
+        }
+        val dates = dateFormatter!!
         for (i in 0..X_TICKS) {
             val wall = fromMillis + (toMillis - fromMillis) * i / X_TICKS
             labelPaint.textAlign = when (i) {

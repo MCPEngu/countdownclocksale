@@ -229,8 +229,13 @@ class MainActivity : AppCompatActivity() {
         pipOnNextLaunch = false
         // The QS tile set the process-wide request right before launching:
         // alive even when this is a cold start, stale after ~5 s.
-        pipOnTileLaunch = savedInstanceState == null &&
-            !pipOnLaunch && PipRequest.isFresh()
+        pipOnLaunch = savedInstanceState == null && pipOnNextLaunch
+        pipOnNextLaunch = false
+        // The QS tile set the process-wide request right before launching:
+        // read here only for the cold-start splash skip — the request itself
+        // is consumed in onWindowFocusChanged (a tile tap usually brings an
+        // existing task forward: no new instance, no onCreate).
+        pipOnTileLaunch = savedInstanceState == null && !pipOnLaunch && PipRequest.isFresh()
         PipRequest.clear()
         inPip = isInPictureInPictureMode
         // Straight into PiP: no animated splash icon in front of it.
@@ -1343,7 +1348,11 @@ class MainActivity : AppCompatActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus && pipOnTileLaunch && !isInPictureInPictureMode) {
+        // A tile request can arrive at any focus gain (warm start: the tile's
+        // launcher intent brought this task forward, no new instance). While
+        // already in PiP the tap means nothing (plan 04) — the request just
+        // expires.
+        if (hasFocus && !isInPictureInPictureMode && PipRequest.consumeIfFresh()) {
             pipOnTileLaunch = false
             // The task was launched normally — no restartIntoPip() handover;
             // PiP at the size this screen remembers (or the minimal one).
@@ -1412,6 +1421,12 @@ class MainActivity : AppCompatActivity() {
             oldTaskGone = true
             onOldTaskGone?.run()
             onOldTaskGone = null
+        }
+        // A task dismissed while in PiP may never get the final
+        // mode-changed(false): don't leave the tile saying ACTIVE.
+        if (inPip) {
+            inPip = false
+            updateTileState(this)
         }
         SettingsRepository.removeListener(settingsListener)
         super.onDestroy()

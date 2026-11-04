@@ -149,20 +149,24 @@ object TimeRepository {
         lastSyncResult = SyncState.Syncing
         listeners.forEach { it() }
         val best = query(preferredServer?.let(::listOf) ?: candidates)
-        lastSyncResult = if (best == null) {
+        val sample: Pair<NtpClient.Result, Long>? = if (best == null) {
             // Keep the previous offset: a transient network blip mid-sale must
             // not make the clock jump back to the drifting system time.
-            SyncState.Failed(keptOffset = hasOffset)
+            lastSyncResult = SyncState.Failed(keptOffset = hasOffset)
+            null
         } else {
             hasOffset = true
             offsetMillis = best.offsetMillis
             lastSyncServer = best.server
             lastSuccessNanos = monotonicNanos()
             lastSuccessErrorBound = best.errorBoundMillis
-            SyncState.Synced(best.offsetMillis, best.errorBoundMillis)
+            lastSyncResult = SyncState.Synced(best.offsetMillis, best.errorBoundMillis)
+            best to (systemClock() + best.offsetMillis)
         }
-        if (best != null) onSample?.invoke(best, systemClock() + best.offsetMillis)
         listeners.forEach { it() }
+        // Outside the lock: the recorder does file I/O (sync history); a
+        // queued sync shouldn't block on it.
+        sample?.let { onSample?.invoke(it.first, it.second) }
         lastSyncResult
     }
 

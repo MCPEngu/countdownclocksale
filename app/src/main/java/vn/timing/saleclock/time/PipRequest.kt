@@ -28,6 +28,17 @@ object PipRequest {
     fun isFresh(unsetAt: Long = requestedAtUptime, nowUptime: Long = SystemClock.uptimeMillis()) =
         unsetAt >= 0 && nowUptime - unsetAt < TTL_MS
 
+    /**
+     * Consumes a fresh request (single-shot) — call when MainActivity gains
+     * focus, not only on create: the tile's launcher intent most often
+     * brings an existing task forward, where no new instance is made.
+     */
+    fun consumeIfFresh(unsetAt: Long = requestedAtUptime, nowUptime: Long = SystemClock.uptimeMillis()): Boolean {
+        if (!isFresh(unsetAt, nowUptime)) return false
+        clear()
+        return true
+    }
+
     /** A request is only ever consumed once: MainActivity clears it on show. */
     fun clear() {
         requestedAtUptime = -1L
