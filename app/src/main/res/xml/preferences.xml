@@ -22,7 +22,30 @@
 
     </PreferenceCategory>
 
+    <PreferenceCategory android:title="@string/general_section">
+
+        <!-- Not persisted here: AppCompatDelegate owns the app locale. -->
+        <DropDownPreference
+            android:key="appLanguage"
+            android:title="@string/language_title"
+            android:summary="%s"
+            android:persistent="false" />
+
+        <!-- Hidden below Android 13 (initQuickSettingsPreference). -->
+        <Preference
+            android:key="addTile"
+            android:title="@string/add_tile_title"
+            android:summary="@string/add_tile_summary" />
+
+    </PreferenceCategory>
+
     <PreferenceCategory android:title="@string/time_section">
+
+        <SwitchPreferenceCompat
+            android:key="useNtp"
+            android:defaultValue="true"
+            android:title="@string/use_ntp_title"
+            android:summary="@string/use_ntp_summary" />
 
         <Preference
             android:key="syncStatus"
@@ -34,9 +57,35 @@
             android:title="@string/ntp_server_title"
             android:summary="%s" />
 
+        <EditTextPreference
+            android:key="customNtpServer"
+            android:title="@string/custom_server_title"
+            android:dialogTitle="@string/custom_server_dialog_title"
+            android:dialogMessage="@string/custom_server_dialog_message"
+            android:dialogLayout="@layout/dialog_custom_server"
+            android:persistent="false" />
+
         <Preference
             android:key="benchmark"
-            android:title="@string/benchmark_button" />
+            android:title="@string/benchmark_button"
+            android:summary="@string/benchmark_summary" />
+
+        <!-- Range, value label (":40") and summary are set in code. -->
+        <dev.oneuiproject.oneui.preference.SeekBarPreferencePro
+            android:key="resyncSecond"
+            android:title="@string/resync_second_title"
+            android:defaultValue="40"
+            android:max="59"
+            app:min="0"
+            app:seekBarMode="level_bar"
+            app:showTickMark="false"
+            app:showSeekBarValue="true" />
+
+        <SwitchPreferenceCompat
+            android:key="showAccuracy"
+            android:defaultValue="true"
+            android:title="@string/show_accuracy_title"
+            android:summary="@string/show_accuracy_summary" />
 
     </PreferenceCategory>
 
@@ -54,8 +103,15 @@
             android:max="10"
             app:min="1"
             app:units="s"
-            app:seekBarMode="standard"
+            app:seekBarMode="level_bar"
+            app:showTickMark="true"
             app:showSeekBarValue="true" />
+
+        <SwitchPreferenceCompat
+            android:key="flashAtZero"
+            android:defaultValue="true"
+            android:title="@string/flash_at_zero_title"
+            android:summary="@string/flash_at_zero_summary" />
 
     </PreferenceCategory>
 
@@ -64,21 +120,69 @@
         <dev.oneuiproject.oneui.preference.ColorPickerPreference
             android:key="timeColor"
             android:title="@string/color_time"
-            android:defaultValue="#FF8800" />
+            android:persistent="false" />
+
+        <dev.oneuiproject.oneui.preference.ColorPickerPreference
+            android:key="hourColor"
+            android:title="@string/color_hour"
+            android:summary="@string/color_part_summary"
+            android:persistent="false" />
+
+        <dev.oneuiproject.oneui.preference.ColorPickerPreference
+            android:key="minuteColor"
+            android:title="@string/color_minute"
+            android:summary="@string/color_part_summary"
+            android:persistent="false" />
+
+        <dev.oneuiproject.oneui.preference.ColorPickerPreference
+            android:key="secondsColor"
+            android:title="@string/color_seconds"
+            android:summary="@string/color_part_summary"
+            android:persistent="false" />
+
+        <dev.oneuiproject.oneui.preference.ColorPickerPreference
+            android:key="fractionColor"
+            android:title="@string/color_fraction"
+            android:summary="@string/color_fraction_summary"
+            android:persistent="false" />
 
         <dev.oneuiproject.oneui.preference.ColorPickerPreference
             android:key="secondColor"
             android:title="@string/color_second"
-            android:defaultValue="#17A34A" />
+            android:persistent="false" />
 
         <dev.oneuiproject.oneui.preference.ColorPickerPreference
             android:key="barColor"
             android:title="@string/color_bar"
-            android:defaultValue="#17A34A" />
+            android:persistent="false" />
+
+        <dev.oneuiproject.oneui.preference.ColorPickerPreference
+            android:key="flashColor"
+            android:title="@string/color_flash"
+            android:summary="@string/color_flash_summary"
+            android:persistent="false" />
 
         <Preference
             android:key="colorReset"
             android:title="@string/color_reset" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/support_section">
+
+        <Preference
+            android:key="reportBug"
+            android:title="@string/report_bug"
+            android:summary="@string/report_bug_summary" />
+
+        <Preference
+            android:key="contact"
+            android:title="@string/contact"
+            android:summary="@string/contact_summary" />
+
+        <Preference
+            android:key="about"
+            android:title="@string/about_app" />
 
     </PreferenceCategory>
 
