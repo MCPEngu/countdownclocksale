@@ -3,17 +3,16 @@ package vn.timing.saleclock.view
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
 
 /**
  * Countdown sweep bar from the reference design: a light track with tick dots,
- * a green fill sweeping from the "3" mark to the "0" mark during the last three
- * seconds of the minute, a leading dot at the current position, and the labels
- * 3 2 1 0 under their marks.
+ * a green fill sweeping from the "N" mark to the "0" mark during the countdown
+ * window, a leading dot at the current position, and the labels N … 1 0 under
+ * their marks (3 2 1 0 for the default 3-second window).
  *
- * fraction: 0 → fill at "3" (window not started), 1 → fill reaches "0".
+ * fraction: 0 → fill at "N" (window not started), 1 → fill reaches "0".
  */
 class CountdownBarView @JvmOverloads constructor(
     context: Context,
@@ -24,6 +23,15 @@ class CountdownBarView @JvmOverloads constructor(
     var fraction = 0f
         set(value) {
             field = value.coerceIn(0f, 1f)
+            invalidate()
+        }
+
+    /** Countdown window length in seconds; one label per second plus "0". */
+    var windowSeconds: Int = 3
+        set(value) {
+            val clamped = value.coerceAtLeast(1)
+            if (field == clamped) return
+            field = clamped
             invalidate()
         }
 
@@ -63,8 +71,6 @@ class CountdownBarView @JvmOverloads constructor(
         textAlign = Paint.Align.CENTER
     }
 
-    private val labels = arrayOf("3", "2", "1", "0")
-
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val pad = 10f * dp
@@ -73,29 +79,28 @@ class CountdownBarView @JvmOverloads constructor(
 
         canvas.drawLine(pad, trackY, pad + trackW, trackY, trackPaint)
 
-        // Tick dots every 1/6 of the track; label marks (0, 1/3, 2/3, 1) bigger.
-        for (i in 0..6) {
-            val f = i / 6f
-            val cx = pad + trackW * f
+        // Tick dots every half second; whole-second (label) marks are bigger.
+        val halfSteps = windowSeconds * 2
+        for (i in 0..halfSteps) {
+            val cx = pad + trackW * (i / halfSteps.toFloat())
             val r = if (i % 2 == 0) 3.5f * dp else 2.2f * dp
             canvas.drawCircle(cx, trackY, r, tickPaint)
         }
 
         val fillEnd = pad + trackW * fraction
         if (fraction > 0f) {
-            val rect = RectF(pad, trackY, fillEnd.coerceAtMost(pad + trackW), trackY)
             canvas.drawLine(pad, trackY, fillEnd, trackY, fillPaint)
         }
 
         // Leading dot rides the edge of the fill (also sits on "3" at fraction 0).
         canvas.drawCircle(fillEnd, trackY, 4.5f * dp, leadPaint)
 
-        // Labels 3 2 1 0 under fractions 0, 1/3, 2/3, 1.
+        // Labels N … 0 under fractions 0, 1/N, …, 1.
         labelPaint.textSize = 11f * dp
         val labelY = trackY + 16f * dp
-        for ((index, label) in labels.withIndex()) {
-            val cx = pad + trackW * (index / 3f)
-            canvas.drawText(label, cx, labelY, labelPaint)
+        for (index in 0..windowSeconds) {
+            val cx = pad + trackW * (index / windowSeconds.toFloat())
+            canvas.drawText((windowSeconds - index).toString(), cx, labelY, labelPaint)
         }
     }
 }

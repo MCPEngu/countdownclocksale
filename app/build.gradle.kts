@@ -38,6 +38,17 @@ android {
     buildFeatures {
         viewBinding = true
     }
+
+    androidResources {
+        // Declares the values-<locale> folders to the system (Android 13+
+        // per-app language in system Settings); see res/resources.properties.
+        generateLocaleConfig = true
+    }
+
+    testOptions {
+        // Pure-JVM tests; android.jar stubs return defaults instead of throwing.
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 dependencies {
@@ -48,6 +59,10 @@ dependencies {
     implementation(libs.sesl.preference)
     implementation(libs.androidx.activity)
     implementation(libs.androidx.annotation)
+    implementation(libs.androidx.splashscreen)
+    implementation(libs.androidx.window)
+
+    testImplementation(libs.junit)
 }
 
 // sesl.androidx.core replaces androidx.core (same classes, OneUI-flavored);

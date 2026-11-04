@@ -5,6 +5,7 @@
     android:id="@+id/drawerLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    app:drawerBackAnimation="true"
     app:title="@string/clock_title">
 
     <androidx.core.widget.NestedScrollView
@@ -15,6 +16,7 @@
         app:layout_location="main_content">
 
         <LinearLayout
+            android:id="@+id/content"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
@@ -41,8 +43,21 @@
                     android:gravity="center"
                     android:textSize="44sp"
                     android:textStyle="bold"
+                    android:textColor="?android:textColorPrimary"
                     android:fontFeatureSettings="tnum"
                     android:singleLine="false" />
+
+                <!-- Accuracy: ± error of the offset in use · sync age. -->
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/syncBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center"
+                    android:fontFeatureSettings="tnum"
+                    android:textSize="12sp"
+                    android:textColor="?android:textColorSecondary" />
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/tapToAdjust"
@@ -50,6 +65,7 @@
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_horizontal"
                     android:layout_marginTop="12dp"
+                    android:gravity="center"
                     android:padding="8dp"
                     android:textSize="15sp"
                     android:text="@string/tap_to_adjust" />
@@ -59,6 +75,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_horizontal"
+                    android:gravity="center"
                     android:padding="8dp"
                     android:textSize="16sp"
                     android:text="@string/countdown_bar_helper" />
@@ -78,21 +95,29 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
+                <!-- Primary-color pill (Common-Utils ButtonStyle.Colored):
+                     colorButtonNormal is a THEME attribute, so it must come
+                     from android:theme — OneUI.ButtonStyleColored sets it in a
+                     style, which AppCompat ignores (grey fill, white text).
+                     wrap_content + minWidth = "fill, up to main_button_width":
+                     full width on phones, a centered pill on unfolded/wide
+                     windows instead of a bar across the whole pane. -->
                 <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/minimizeButton"
-                    style="@style/OneUI.ButtonStyleColored"
-                    android:layout_width="match_parent"
+                    style="@style/OneUI.ContainedButton"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:minWidth="@dimen/main_button_width"
                     android:layout_marginTop="24dp"
                     android:layout_marginBottom="24dp"
-                    android:minHeight="52dp"
-                    android:textSize="17sp"
-                    android:text="@string/minimize_clock" />
+                    android:text="@string/minimize_clock"
+                    android:theme="@style/OneUI.ContainedPrimaryColorButtonTheme" />
             </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <!-- Icon menu rows (Sudoku-style): Cài đặt → SettingsActivity. -->
+    <!-- Icon menu rows (Sudoku-style): About → AboutActivity, Cài đặt → SettingsActivity. -->
     <dev.oneuiproject.oneui.navigation.widget.DrawerNavigationView
         android:id="@+id/navigationView"
         android:layout_width="match_parent"

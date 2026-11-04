@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Static icon on purpose: One UI Home launches through a preloaded splash
+         that draws nothing for an animated icon. configureSplashScreen() plays
+         ic_splash_animated over it once the app takes the splash over. -->
+    <style name="AppTheme.Starting" parent="Theme.SplashScreen">
+        <item name="postSplashScreenTheme">@style/OneUITheme</item>
+        <item name="android:windowSplashScreenBackground">@color/oui_des_round_and_bgcolor</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+        <!-- icon splash even when the launch source would pick a solid colour -->
+        <item name="android:windowSplashScreenBehavior" tools:targetApi="33">icon_preferred</item>
+    </style>
+</resources>

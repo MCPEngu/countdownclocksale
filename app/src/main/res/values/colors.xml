@@ -2,4 +2,9 @@
 <resources>
     <color name="ms_accent">#FF8800</color>
     <color name="countdown_green">#17A34A</color>
+    <!-- Accuracy badge: stale offset / no offset at all. -->
+    <color name="badge_warn">#B45F00</color>
+    <color name="badge_error">#D32F2F</color>
+    <!-- Window behind a translucent screen during predictive back. -->
+    <color name="transparent_window_bg">#3B000000</color>
 </resources>

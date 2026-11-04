@@ -2,7 +2,13 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <group android:id="@+id/group_settings">
+    <group android:id="@+id/group_main">
+        <item
+            android:id="@+id/menu_sync_history"
+            android:icon="@drawable/ic_sync_history"
+            android:title="@string/sync_history_title"
+            app:showAsAction="always"
+            app:tint="#ff909090" />
         <item
             android:id="@+id/menu_settings"
             android:icon="@drawable/ic_settings"

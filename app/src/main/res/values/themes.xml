@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launch theme (androidx core-splashscreen); MainActivity swaps to
+         OneUITheme in installSplashScreen(). The icon is static on purpose: the
+         animation (ic_splash_animated) is played by configureSplashScreen(). -->
+    <style name="AppTheme.Starting" parent="Theme.SplashScreen">
+        <item name="postSplashScreenTheme">@style/OneUITheme</item>
+        <item name="windowSplashScreenBackground">@color/oui_des_round_and_bgcolor</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+    </style>
+</resources>

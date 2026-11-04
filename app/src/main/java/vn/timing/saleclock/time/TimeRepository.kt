@@ -1,26 +1,54 @@
 package vn.timing.saleclock.time
 
-import android.content.Context
-import android.content.SharedPreferences
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * Holds the wall clock used everywhere in the app.
  *
- * timeSource: "system" → System.currentTimeMillis(); "ntp" → system clock plus
- * the offset measured at the last successful sync, so per-tick reads are pure
- * arithmetic (no network on the clock path).
+ * timeSource: "ntp" (default) → system clock plus the offset measured at the
+ * last successful sync, so per-tick reads are pure arithmetic (no network on
+ * the clock path); "system" → System.currentTimeMillis() as-is.
  *
  * preferredServer: null = auto (min-delay among all servers each sync),
- * or one of NtpClient.servers to pin the sync target.
+ * or a host (built-in or the user's custom one) to pin the sync target.
+ * customServer: user-entered host; also joins the auto candidates.
  */
 object TimeRepository {
 
-    var timeSource: String = "system"
+    const val SOURCE_NTP = "ntp"
+    const val SOURCE_SYSTEM = "system"
+
+    /** Periodic resync while the clock is on screen (MainActivity). */
+    const val RESYNC_INTERVAL_MS = 60_000L
+
+    /**
+     * Default NTP second of every minute the periodic resync lands on: a
+     * fresh offset just before the countdown window (at most 10 s, so from
+     * :50 on) and the :00 that matters, with room for one server timeout
+     * before the window opens — a new offset mid-countdown makes it jump.
+     */
+    const val DEFAULT_RESYNC_SECOND = 40
+
+    /** A sync can take this long: one server timing out (NtpClient, 5 s). */
+    const val RESYNC_MARGIN_SECONDS = 5
+
+    /** Second of the minute (0..59) periodic resyncs land on; user setting. */
+    @Volatile
+    var resyncSecond: Int = DEFAULT_RESYNC_SECOND
+        set(value) {
+            field = value.coerceIn(0, 59)
+        }
+
+    /** Closest two periodic syncs may be (startup sync just before :40). */
+    const val MIN_RESYNC_GAP_MS = RESYNC_INTERVAL_MS / 2
+
+    var timeSource: String = SOURCE_NTP
         set(value) {
             field = value
             listeners.forEach { it() }
         }
 
+    @Volatile
     var lastSyncResult: SyncState = SyncState.Idle
         private set
 
@@ -30,22 +58,73 @@ object TimeRepository {
     var preferredServer: String? = null
         private set
 
+    var customServer: String? = null
+        private set
+
+    /** Servers tried in auto mode and measured by [benchmarkBlocking]. */
+    val candidates: List<String>
+        get() = (NtpClient.servers + listOfNotNull(customServer)).distinct()
+
     /** ntpEpoch - deviceEpoch at the moment of the sync. */
+    @Volatile
     private var offsetMillis: Long = 0L
+    private var hasOffset = false
+
+    /** Monotonic time of the last sync attempt; null = never synced. */
+    @Volatile
+    private var lastSyncAttemptNanos: Long? = null
+
+    /**
+     * Monotonic time of the last successful sync (null = none yet): a system
+     * clock change can't make its age negative.
+     */
+    @Volatile
+    var lastSuccessNanos: Long? = null
+        private set
+
+    /** Error bound (±ms) of the offset in use, from the last successful sync. */
+    @Volatile
+    var lastSuccessErrorBound: Long? = null
+        private set
+
+    /**
+     * Each successful [syncNowBlocking] result with its NTP-corrected wall
+     * time, on the sync thread (the sync history records it). Benchmarks
+     * aren't reported.
+     */
+    @Volatile
+    var onSample: ((NtpClient.Result, Long) -> Unit)? = null
 
     private val syncLock = Any()
-    private val listeners = mutableListOf<() -> Unit>()
+    // Notified from the sync worker thread while the UI adds/removes.
+    private val listeners = CopyOnWriteArrayList<() -> Unit>()
+
+    /** NTP query used by [syncNowBlocking]; swapped out in unit tests. */
+    internal var query: (List<String>) -> NtpClient.Result? = NtpClient::queryBest
+
+    /** System clock used by [nowMillis]; swapped out in unit tests. */
+    internal var systemClock: () -> Long = System::currentTimeMillis
+
+    /** Monotonic clock for resync scheduling; swapped out in unit tests. */
+    internal var monotonicNanos: () -> Long = System::nanoTime
 
     sealed interface SyncState {
         data object Idle : SyncState
         data object Syncing : SyncState
         data class Synced(val offset: Long, val errorBound: Long) : SyncState
-        data object Failed : SyncState
+        /** @param keptOffset an earlier sync's offset is still applied. */
+        data class Failed(val keptOffset: Boolean) : SyncState
     }
 
-    /** @param server one of NtpClient.servers or null for auto. */
+    /** @param server a host to pin, or null for auto. */
     fun setPreferredServer(server: String?) {
         preferredServer = server
+        listeners.forEach { it() }
+    }
+
+    /** @param server the user's custom host, or null when none is set. */
+    fun setCustomServer(server: String?) {
+        customServer = server
         listeners.forEach { it() }
     }
 
@@ -57,29 +136,93 @@ object TimeRepository {
         listeners.remove(listener)
     }
 
+    val isNtp: Boolean get() = timeSource == SOURCE_NTP
+
     fun nowMillis(): Long = when (timeSource) {
-        "ntp" -> System.currentTimeMillis() + offsetMillis
-        else -> System.currentTimeMillis()
+        SOURCE_NTP -> systemClock() + offsetMillis
+        else -> systemClock()
     }
 
     /** Blocking sync; call from a background thread. */
     fun syncNowBlocking(): SyncState = synchronized(syncLock) {
+        lastSyncAttemptNanos = monotonicNanos()
         lastSyncResult = SyncState.Syncing
         listeners.forEach { it() }
-        val best = NtpClient.queryBest(preferredServer)
+        val best = query(preferredServer?.let(::listOf) ?: candidates)
         lastSyncResult = if (best == null) {
-            lastSyncServer = null
-            SyncState.Failed
+            // Keep the previous offset: a transient network blip mid-sale must
+            // not make the clock jump back to the drifting system time.
+            SyncState.Failed(keptOffset = hasOffset)
         } else {
+            hasOffset = true
             offsetMillis = best.offsetMillis
             lastSyncServer = best.server
+            lastSuccessNanos = monotonicNanos()
+            lastSuccessErrorBound = best.errorBoundMillis
             SyncState.Synced(best.offsetMillis, best.errorBoundMillis)
         }
+        if (best != null) onSample?.invoke(best, systemClock() + best.offsetMillis)
         listeners.forEach { it() }
         lastSyncResult
     }
 
+    /** Time since the last successful sync, or null before the first one. */
+    fun millisSinceSuccess(): Long? =
+        lastSuccessNanos?.let { (monotonicNanos() - it) / 1_000_000 }
+
+    /**
+     * Delay before the next periodic sync is due: now when none ran yet or the
+     * last is over [RESYNC_INTERVAL_MS] old (clock was off screen), else the
+     * next [resyncSecond] at least [MIN_RESYNC_GAP_MS] after the last
+     * attempt. Activity recreation (theme or language change) restarts the
+     * resync loop; without this every recreate would fire an NTP query.
+     */
+    fun millisUntilResync(): Long {
+        val last = lastSyncAttemptNanos ?: return 0L
+        val sinceLast = (monotonicNanos() - last) / 1_000_000
+        if (sinceLast >= RESYNC_INTERVAL_MS) return 0L
+        return millisToResyncSecond(MIN_RESYNC_GAP_MS - sinceLast)
+    }
+
+    /**
+     * Delay to the next [resyncSecond] of the NTP clock that is at least
+     * [atLeastMillis] away (the resync loop right after starting a sync, whose
+     * attempt time the worker thread may not have stamped yet).
+     */
+    fun millisToResyncSecond(atLeastMillis: Long = MIN_RESYNC_GAP_MS): Long {
+        var delay = Math.floorMod(resyncSecond * 1000L - nowMillis(), 60_000L)
+        while (delay < atLeastMillis) delay += 60_000L
+        return delay
+    }
+
+    /**
+     * A sync started at [second] may still be running, and move the clock,
+     * once the countdown window (last [window] seconds) has opened.
+     */
+    fun resyncHitsCountdown(second: Int, window: Int, countdownEnabled: Boolean): Boolean =
+        countdownEnabled && window > 0 && second + RESYNC_MARGIN_SECONDS > 60 - window
+
+    /** Test hook: forget every sync so each test starts from a clean clock. */
+    internal fun resetForTest() {
+        offsetMillis = 0L
+        hasOffset = false
+        lastSyncResult = SyncState.Idle
+        lastSyncServer = null
+        lastSyncAttemptNanos = null
+        lastSuccessNanos = null
+        lastSuccessErrorBound = null
+        onSample = null
+        preferredServer = null
+        customServer = null
+        resyncSecond = DEFAULT_RESYNC_SECOND
+        timeSource = SOURCE_NTP
+        listeners.clear()
+        query = NtpClient::queryBest
+        systemClock = System::currentTimeMillis
+        monotonicNanos = System::nanoTime
+    }
+
     /** Blocking benchmark of all servers; call from a background thread. */
     fun benchmarkBlocking(): List<NtpClient.ServerStat> =
-        NtpClient.benchmark()
+        NtpClient.benchmark(candidates)
 }

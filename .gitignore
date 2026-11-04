@@ -4,3 +4,6 @@ local.properties
 *.iml
 .idea/
 *.log
+.env
+__pycache__/
+.claude/settings.local.json
