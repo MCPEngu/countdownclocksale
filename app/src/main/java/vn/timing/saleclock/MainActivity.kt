@@ -228,15 +228,9 @@ class MainActivity : AppCompatActivity() {
         pipOnLaunch = savedInstanceState == null && pipOnNextLaunch
         pipOnNextLaunch = false
         // The QS tile set the process-wide request right before launching:
-        // alive even when this is a cold start, stale after ~5 s.
-        pipOnLaunch = savedInstanceState == null && pipOnNextLaunch
-        pipOnNextLaunch = false
-        // The QS tile set the process-wide request right before launching:
-        // read here only for the cold-start splash skip — the request itself
-        // is consumed in onWindowFocusChanged (a tile tap usually brings an
-        // existing task forward: no new instance, no onCreate).
-        pipOnTileLaunch = savedInstanceState == null && !pipOnLaunch && PipRequest.isFresh()
-        PipRequest.clear()
+        // consumed here on cold start (skips splash, enters PiP on focus) or
+        // in onWindowFocusChanged/onResume on warm start.
+        pipOnTileLaunch = savedInstanceState == null && !pipOnLaunch && PipRequest.consumeIfFresh()
         inPip = isInPictureInPictureMode
         // Straight into PiP: no animated splash icon in front of it.
         if (!pipOnLaunch && !pipOnTileLaunch) configureSplashScreen(splashScreen, binding.root)
@@ -1346,16 +1340,19 @@ class MainActivity : AppCompatActivity() {
         onSettingsChanged()
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // If the task was already running and brought forward, onNewIntent
+        // is delivered before focus; focus gain will consume the request.
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        // A tile request can arrive at any focus gain (warm start: the tile's
-        // launcher intent brought this task forward, no new instance). While
-        // already in PiP the tap means nothing (plan 04) — the request just
-        // expires.
-        if (hasFocus && !isInPictureInPictureMode && PipRequest.consumeIfFresh()) {
+        // A tile request can arrive at cold start (pipOnTileLaunch set in
+        // onCreate) or at any focus gain (warm start: PipRequest.consumeIfFresh()).
+        // While already in PiP the tap means nothing (plan 04) — ignored.
+        if (hasFocus && !isInPictureInPictureMode && (pipOnTileLaunch || PipRequest.consumeIfFresh())) {
             pipOnTileLaunch = false
-            // The task was launched normally — no restartIntoPip() handover;
-            // PiP at the size this screen remembers (or the minimal one).
             enterPip()
             return
         }
