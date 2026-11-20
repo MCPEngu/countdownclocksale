@@ -1,5 +1,5 @@
 [versions]
-agp = "9.3.2"
+agp = "9.5.2"
 kotlin = "2.4.10"
 seslAppcompat = "1.8.0+1.0.21-sesl8+rev3"
 seslCore = "1.19.0+1.0.7-sesl8+rev1"
