@@ -82,11 +82,13 @@ Android app "Đồng hồ săn sale" — đồng hồ mili-giây chính xác cao
   và khi tắt switch `showAccuracy` (Cài đặt → Thời gian); Flex mode vẫn ở trong
   thẻ. Cập nhật mỗi giây (từ `renderClock()`) + ngay khi TimeRepository báo.
 - Lịch sử đồng bộ (dòng "Lịch sử đồng bộ" trong drawer/nav rail →
-  `SyncHistoryActivity`, phóng từ dòng như Cài đặt): tổng quan (lệch hiện tại,
-  tốc độ trôi ms/giờ, số lần, khoảng thời gian, sai số TB), biểu đồ offset
-  theo thời gian (`view/OffsetChartView`, Canvas, dải ±sai số, vạch đứt ở chỗ
-  giờ máy bị chỉnh, RoundedTabLayout 1 giờ / 24 giờ / Tất cả), máy chủ (trung
-  vị độ trễ + số lần), nút xóa. Ghi lại MỌI sync thành công (không ghi
+  `SyncHistoryActivity`, phóng từ dòng như Cài đặt, dùng widget SESL/OneUI:
+  `CardItemView`, `Separator`, SESL `NestedScrollView`, `AppBarAwareYTranslator`):
+  tổng quan (lệch hiện tại, tốc độ trôi ms/giờ, số lần, khoảng thời gian, sai
+  số TB), biểu đồ offset theo thời gian (`view/OffsetChartView`, Canvas, dải
+  ±sai số, vạch đứt đúng mốc giờ máy bị chỉnh, chạm/kéo xem chi tiết từng mẫu,
+  SESL `TabLayout` `seslTabStyle="Sub"` 1 giờ / 24 giờ / Tất cả), máy chủ (trung
+  vị độ trễ + số lần), nút xóa (xác nhận nút đỏ OneUI). Ghi lại MỌI sync thành công (không ghi
   benchmark) qua `TimeRepository.onSample`, cài ở `SaleClockApp` (Application)
   để màn nào kích sync cũng ghi; file `filesDir/sync_history.tsv` (append, giữ
   5000 mẫu / 30 ngày). `ACTION_TIME_CHANGED` (giờ máy bị đặt lại) → ghi mốc

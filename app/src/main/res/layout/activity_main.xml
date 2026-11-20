@@ -6,6 +6,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     app:drawerBackAnimation="true"
+    app:expanded="false"
     app:title="@string/clock_title">
 
     <androidx.core.widget.NestedScrollView
@@ -80,7 +81,7 @@
                     android:textSize="16sp"
                     android:text="@string/countdown_bar_helper" />
 
-                <vn.timing.saleclock.view.CountdownBarView
+                <com.mcpengu1.countdownclocksale.view.CountdownBarView
                     android:id="@+id/countdownBar"
                     android:layout_width="match_parent"
                     android:layout_height="34dp"

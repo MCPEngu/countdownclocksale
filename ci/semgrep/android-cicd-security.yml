@@ -1,0 +1,66 @@
+rules:
+  - id: android-mutable-pending-intent
+    languages: [kotlin, java]
+    severity: ERROR
+    message: >-
+      Avoid PendingIntent.FLAG_MUTABLE unless required by a system API, and never
+      combine FLAG_MUTABLE with an implicit Intent (CWE-927 / Intent Hijacking).
+    pattern-either:
+      - pattern: PendingIntent.getActivity(..., $FLAGS or PendingIntent.FLAG_MUTABLE, ...)
+      - pattern: PendingIntent.getActivity(..., PendingIntent.FLAG_MUTABLE, ...)
+      - pattern: PendingIntent.getService(..., PendingIntent.FLAG_MUTABLE, ...)
+      - pattern: PendingIntent.getBroadcast(..., PendingIntent.FLAG_MUTABLE, ...)
+    metadata:
+      category: security
+      cwe: "CWE-927: Use of Implicit Intent for Sensitive Communication"
+      owasp: "M1: Improper Platform Usage"
+
+  - id: android-intent-redirection
+    languages: [kotlin, java]
+    severity: ERROR
+    message: >-
+      Untrusted nested Intent extracted from extras and passed to startActivity/startService
+      enables Intent Redirection to non-exported components (CWE-940).
+    pattern-either:
+      - pattern: |
+          $NESTED = $INTENT.getParcelableExtra(...)
+          ...
+          startActivity($NESTED, ...)
+      - pattern: |
+          $NESTED = IntentCompat.getParcelableExtra($INTENT, ...)
+          ...
+          startActivity($NESTED, ...)
+    metadata:
+      category: security
+      cwe: "CWE-940: Improper Verification of Source of a Communication Channel"
+
+  - id: android-manifest-cleartext-traffic
+    languages: [xml]
+    severity: ERROR
+    message: >-
+      Cleartext HTTP traffic must remain disabled (usesCleartextTraffic="false" and
+      cleartextTrafficPermitted="false") to prevent MITM tampering (CWE-319).
+    pattern-either:
+      - pattern: <application ... android:usesCleartextTraffic="true" ...>
+      - pattern: <base-config ... cleartextTrafficPermitted="true" ...>
+    metadata:
+      category: security
+      cwe: "CWE-319: Cleartext Transmission of Sensitive Information"
+
+  - id: gha-pwnrequest-pull-request-target-checkout
+    languages: [yaml]
+    severity: ERROR
+    message: >-
+      Checking out untrusted PR head code inside pull_request_target grants write
+      token and secrets to attacker-controlled build scripts (PwnRequest / CWE-829).
+    patterns:
+      - pattern-inside: |
+          on:
+            ...
+            pull_request_target: ...
+          ...
+      - pattern: |
+          ref: ${{ github.event.pull_request.head.sha }}
+    metadata:
+      category: security
+      cwe: "CWE-829: Inclusion of Functionality from Untrusted Control Sphere"

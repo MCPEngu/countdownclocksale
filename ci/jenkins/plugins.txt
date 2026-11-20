@@ -1,0 +1,11 @@
+configuration-as-code
+credentials-binding
+git
+jacoco
+junit
+pipeline-stage-view
+sonar
+timestamper
+warnings-ng
+workflow-aggregator
+ws-cleanup

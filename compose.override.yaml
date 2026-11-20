@@ -1,0 +1,24 @@
+# ==============================================================================
+# Local Development Overrides (loaded automatically alongside compose.yaml)
+# Binds UI ports strictly to loopback (127.0.0.1) and mounts local SESL m2 cache
+# ==============================================================================
+
+services:
+  sonarqube:
+    ports:
+      - "127.0.0.1:9000:9000"
+
+  jenkins:
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:50000:50000"
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./ci/jenkins/casc.yaml
+          target: /var/jenkins_home/casc_configs/casc.yaml
+
+  android-ci-runner:
+    volumes:
+      - .:/workspace
+      - ${HOME}/.m2/repository:/home/ciuser/.m2/repository:ro

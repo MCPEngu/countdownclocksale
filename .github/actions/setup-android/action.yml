@@ -1,0 +1,36 @@
+name: Setup Android Build Toolchain
+description: Sets up JDK 21, Gradle, Gradle 9 mavenLocal symlink, and Android SDK 37.1
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up JDK 21
+      uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: "21"
+
+    - name: Setup Gradle
+      uses: gradle/actions/setup-gradle@v6
+
+    - name: Link Gradle 9 mavenLocal Path
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p "${HOME}/.gradle" "${HOME}/.m2/repository"
+        ln -sfn "${HOME}/.m2" "${HOME}/.gradle/.m2"
+        chmod +x ./gradlew
+
+    - name: Install Android SDK 37.1 (OneUI 8 compileSdkMinor)
+      shell: bash
+      run: |
+        set -euo pipefail
+        SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+        if [ ! -d "${SDK_ROOT}/platforms/android-37.1" ] || \
+           [ ! -d "${SDK_ROOT}/platforms/android-36" ] || \
+           [ ! -d "${SDK_ROOT}/build-tools/37.0.0" ]; then
+          yes | "${SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "${SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" \
+            "build-tools;37.0.0" "platforms;android-36" "platforms;android-37.1"
+        fi
+

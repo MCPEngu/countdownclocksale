@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android <= 11 Auto Backup scope: when <include> is specified, Android
+     automatically excludes all other files (including sync_history.tsv). -->
+<full-backup-content>
+    <include domain="sharedpref" path="sale_clock_prefs.xml" />
+</full-backup-content>

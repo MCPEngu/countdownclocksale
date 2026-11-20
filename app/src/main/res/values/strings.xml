@@ -3,7 +3,7 @@
      Vietnamese is values-vi; other translations live in values-<locale>/strings.xml.
      Keep every translatable string below present in all of them. -->
 <resources>
-    <string name="app_name">Flash Sale Clock</string>
+    <string name="app_name">Countdown Clock Sale</string>
     <string name="clock_title" translatable="false">@string/app_name</string>
     <string name="tap_to_adjust">Tap here to change the time unit</string>
     <string name="countdown_bar_helper">The countdown bar runs here during the last %1$d seconds of each minute</string>

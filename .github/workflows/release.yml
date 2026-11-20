@@ -1,0 +1,289 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.0)"
+        required: true
+        type: string
+      version_code:
+        description: "Optional integer versionCode override"
+        required: false
+        default: ""
+        type: string
+      draft:
+        description: "Create as a draft release"
+        required: false
+        default: false
+        type: boolean
+      prerelease:
+        description: "Mark as a pre-release"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build-release:
+    name: Build & Verify Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      tag_name: ${{ steps.meta.outputs.tag_name }}
+      version_name: ${{ steps.meta.outputs.version_name }}
+      is_draft: ${{ steps.meta.outputs.is_draft }}
+      is_prerelease: ${{ steps.meta.outputs.is_prerelease }}
+      is_signed: ${{ steps.meta.outputs.is_signed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Resolve & Validate Release Metadata
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_VERSION_CODE: ${{ inputs.version_code }}
+          INPUT_DRAFT: ${{ inputs.draft }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+          HAS_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE_BASE64 != '' }}
+          HAS_STORE_PW: ${{ secrets.RELEASE_STORE_PASSWORD != '' }}
+          HAS_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS != '' }}
+          HAS_KEY_PW: ${{ secrets.RELEASE_KEY_PASSWORD != '' }}
+        run: |
+          set -euo pipefail
+          if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
+            TAG_NAME="${INPUT_TAG}"
+          else
+            TAG_NAME="${REF_NAME}"
+          fi
+
+          if [[ ! "${TAG_NAME}" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid release tag '${TAG_NAME}'. Expected format vX.Y or vX.Y.Z (optional -prerelease suffix)."
+            exit 1
+          fi
+
+          VERSION_NAME="${TAG_NAME#v}"
+
+          if [ -n "${INPUT_VERSION_CODE}" ] && [[ ! "${INPUT_VERSION_CODE}" =~ ^[0-9]+$ ]]; then
+            echo "::error::version_code must contain digits only."
+            exit 1
+          fi
+
+          IS_DRAFT="false"
+          if [ "${EVENT_NAME}" = "workflow_dispatch" ] && [ "${INPUT_DRAFT}" = "true" ]; then
+            IS_DRAFT="true"
+          fi
+
+          IS_PRERELEASE="false"
+          if { [ "${EVENT_NAME}" = "workflow_dispatch" ] && [ "${INPUT_PRERELEASE}" = "true" ]; } || [[ "${TAG_NAME}" == *-* ]]; then
+            IS_PRERELEASE="true"
+          fi
+
+          IS_SIGNED="false"
+          if [ "${HAS_KEYSTORE}" = "true" ] && [ "${HAS_STORE_PW}" = "true" ] && [ "${HAS_KEY_ALIAS}" = "true" ] && [ "${HAS_KEY_PW}" = "true" ]; then
+            IS_SIGNED="true"
+          fi
+
+          {
+            echo "tag_name=${TAG_NAME}"
+            echo "version_name=${VERSION_NAME}"
+            echo "version_code=${INPUT_VERSION_CODE}"
+            echo "is_draft=${IS_DRAFT}"
+            echo "is_prerelease=${IS_PRERELEASE}"
+            echo "is_signed=${IS_SIGNED}"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: Setup Android Toolchain
+        uses: ./.github/actions/setup-android
+
+      - name: Decode Release Keystore
+        if: steps.meta.outputs.is_signed == 'true'
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          printf '%s' "${RELEASE_KEYSTORE_BASE64}" | base64 --decode > "${RUNNER_TEMP}/release.keystore"
+          chmod 600 "${RUNNER_TEMP}/release.keystore"
+
+      - name: Build, Verify & Gate Release
+        env:
+          GH_USERNAME: ${{ secrets.GH_USERNAME || github.actor }}
+          GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN || secrets.GITHUB_TOKEN }}
+          VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+          VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+          IS_SIGNED: ${{ steps.meta.outputs.is_signed }}
+          RELEASE_STORE_FILE: ${{ steps.meta.outputs.is_signed == 'true' && format('{0}/release.keystore', runner.temp) || '' }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          TASKS=(
+            :app:lintDebug
+            :app:testDebugUnitTest
+            :app:jacocoTestReport
+            :app:jacocoTestCoverageVerification
+            cyclonedxBom
+            :app:assembleRelease
+            :app:bundleRelease
+          )
+          if [ "${IS_SIGNED}" != "true" ]; then
+            TASKS+=(:app:assembleDebug)
+          fi
+
+          GRADLE_ARGS=(
+            --console=plain
+            --no-configuration-cache
+            "-PversionName=${VERSION_NAME}"
+          )
+          if [ -n "${VERSION_CODE}" ]; then
+            GRADLE_ARGS+=("-PversionCode=${VERSION_CODE}")
+          fi
+
+          ./gradlew "${GRADLE_ARGS[@]}" "${TASKS[@]}"
+
+      - name: Trivy CycloneDX SBOM Vulnerability Gate (0 Critical CVEs)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: sbom
+          input: build/reports/sbom-cyclonedx.json
+          severity: CRITICAL
+          exit-code: "1"
+
+      - name: Package Release Assets
+        env:
+          VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+          IS_SIGNED: ${{ steps.meta.outputs.is_signed }}
+        run: |
+          set -euo pipefail
+          rm -rf release-assets
+          mkdir -p release-assets
+
+          if [ "${IS_SIGNED}" = "true" ]; then
+            cp app/build/outputs/apk/release/app-release.apk "release-assets/countdownclocksale-${VERSION_NAME}.apk"
+            cp app/build/outputs/bundle/release/app-release.aab "release-assets/countdownclocksale-${VERSION_NAME}.aab"
+          else
+            cp app/build/outputs/apk/release/app-release-unsigned.apk "release-assets/countdownclocksale-${VERSION_NAME}-unsigned.apk"
+            cp app/build/outputs/apk/debug/app-debug.apk "release-assets/countdownclocksale-${VERSION_NAME}-debug.apk"
+            cp app/build/outputs/bundle/release/app-release.aab "release-assets/countdownclocksale-${VERSION_NAME}-unsigned.aab"
+          fi
+
+          if [ -f app/build/outputs/mapping/release/mapping.txt ]; then
+            cp app/build/outputs/mapping/release/mapping.txt "release-assets/countdownclocksale-${VERSION_NAME}-mapping.txt"
+          fi
+          cp build/reports/sbom-cyclonedx.json "release-assets/countdownclocksale-${VERSION_NAME}-sbom-cyclonedx.json"
+
+          (
+            cd release-assets
+            find . -maxdepth 1 -type f ! -name 'SHA256SUMS.txt' -printf '%f\n' | sort | xargs sha256sum > SHA256SUMS.txt
+          )
+
+      - name: Clean Up Keystore
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/release.keystore"
+
+      - name: Upload Release Assets Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-assets-${{ steps.meta.outputs.version_name }}
+          path: release-assets/
+          retention-days: 90
+
+      - name: Upload Verification Reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-reports-${{ steps.meta.outputs.version_name }}
+          retention-days: 30
+          if-no-files-found: ignore
+          path: |
+            app/build/reports/lint-results-debug.html
+            app/build/reports/lint-results-debug.xml
+            app/build/reports/lint-results-debug.sarif
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/test-results/testDebugUnitTest/
+            app/build/reports/jacoco/jacocoTestReport/
+            build/reports/sbom-cyclonedx.json
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: build-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download Release Assets
+        uses: actions/download-artifact@v8
+        with:
+          name: release-assets-${{ needs.build-release.outputs.version_name }}
+          path: release-assets
+
+      - name: Prepare Release Notes
+        env:
+          TAG_NAME: ${{ needs.build-release.outputs.tag_name }}
+          VERSION_NAME: ${{ needs.build-release.outputs.version_name }}
+          IS_SIGNED: ${{ needs.build-release.outputs.is_signed }}
+        run: |
+          set -euo pipefail
+          {
+            echo "## Countdown Clock Sale ${TAG_NAME}"
+            echo ""
+            if [ "${IS_SIGNED}" = "true" ]; then
+              echo "- **Release APK / AAB**: Signed release build (\`countdownclocksale-${VERSION_NAME}.apk\`, \`countdownclocksale-${VERSION_NAME}.aab\`)"
+            else
+              echo "> [!NOTE]"
+              echo "> Release signing secrets were not configured for this build; \`-unsigned.apk\` / \`-unsigned.aab\` and an installable \`-debug.apk\` are attached."
+            fi
+            echo "- **ProGuard/R8 Mapping & SBOM**: \`countdownclocksale-${VERSION_NAME}-mapping.txt\`, \`countdownclocksale-${VERSION_NAME}-sbom-cyclonedx.json\`"
+            echo ""
+            echo "### SHA-256 Checksums"
+            echo '```text'
+            cat release-assets/SHA256SUMS.txt
+            echo '```'
+          } > release-body.md
+
+      - name: Publish GitHub Release
+        id: gh_release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ needs.build-release.outputs.tag_name }}
+          target_commitish: ${{ github.sha }}
+          name: Countdown Clock Sale ${{ needs.build-release.outputs.tag_name }}
+          draft: ${{ needs.build-release.outputs.is_draft == 'true' }}
+          prerelease: ${{ needs.build-release.outputs.is_prerelease == 'true' }}
+          generate_release_notes: true
+          body_path: release-body.md
+          files: release-assets/*
+          fail_on_unmatched_files: true
+
+      - name: Write Release Summary
+        env:
+          RELEASE_URL: ${{ steps.gh_release.outputs.url }}
+          TAG_NAME: ${{ needs.build-release.outputs.tag_name }}
+        run: |
+          {
+            echo "### GitHub Release Published: [${TAG_NAME}](${RELEASE_URL})"
+            echo ""
+            echo '```text'
+            cat release-assets/SHA256SUMS.txt
+            echo '```'
+          } >> "${GITHUB_STEP_SUMMARY}"
+

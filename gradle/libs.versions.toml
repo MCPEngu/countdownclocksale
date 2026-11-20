@@ -13,6 +13,9 @@ splashscreen = "1.0.1"
 # read the fold posture (tabletop / Flex mode).
 window = "1.2.0"
 junit = "4.13.2"
+jacoco = "0.8.12"
+sonarqube = "6.0.1.5171"
+cyclonedx = "2.2.0"
 
 [libraries]
 sesl-appcompat = { module = "sesl.androidx.appcompat:appcompat", version.ref = "seslAppcompat" }
@@ -30,3 +33,5 @@ junit = { module = "junit:junit", version.ref = "junit" }
 androidApplication = { id = "com.android.application", version.ref = "agp" }
 kotlinAndroid = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+sonarqube = { id = "org.sonarqube", version.ref = "sonarqube" }
+cyclonedx = { id = "org.cyclonedx.bom", version.ref = "cyclonedx" }

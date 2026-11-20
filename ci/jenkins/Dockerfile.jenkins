@@ -1,0 +1,15 @@
+# syntax=docker/dockerfile:1
+FROM jenkins/jenkins:2.492.2-lts-jdk21
+
+LABEL org.opencontainers.image.title="flash-sale-clock-jenkins" \
+      org.opencontainers.image.description="Jenkins LTS + JCasC + SonarQube & JaCoCo plugins"
+
+USER root
+RUN mkdir -p /var/jenkins_home/casc_configs && \
+    chown -R jenkins:jenkins /var/jenkins_home/casc_configs
+
+USER jenkins
+COPY --link --chown=jenkins:jenkins plugins.txt /usr/share/jenkins/ref/plugins.txt
+RUN jenkins-plugin-cli --plugin-file /usr/share/jenkins/ref/plugins.txt
+
+COPY --link --chown=jenkins:jenkins casc.yaml /var/jenkins_home/casc_configs/casc.yaml

@@ -1,0 +1,99 @@
+# ==============================================================================
+# Docker Compose v2 — Local CI Stack (SonarQube + PostgreSQL + Jenkins)
+# Usage: cp .env.example .env && docker compose up -d
+# ==============================================================================
+
+services:
+  sonarqube-db:
+    image: postgres:16.8-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${SONAR_DB_USER:-sonar}
+      POSTGRES_PASSWORD: ${SONAR_DB_PASSWORD:-sonar_dev_change_me}
+      POSTGRES_DB: ${SONAR_DB_NAME:-sonarqube}
+    volumes:
+      - sonarqube_db_data:/var/lib/postgresql/data
+    networks:
+      - ci_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  sonarqube:
+    image: sonarqube:25.3.0.104237-community
+    restart: unless-stopped
+    depends_on:
+      sonarqube-db:
+        condition: service_healthy
+    environment:
+      SONAR_JDBC_URL: jdbc:postgresql://sonarqube-db:5432/${SONAR_DB_NAME:-sonarqube}
+      SONAR_JDBC_USERNAME: ${SONAR_DB_USER:-sonar}
+      SONAR_JDBC_PASSWORD: ${SONAR_DB_PASSWORD:-sonar_dev_change_me}
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_extensions:/opt/sonarqube/extensions
+      - sonarqube_logs:/opt/sonarqube/logs
+    networks:
+      - ci_net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:9000/api/system/status | grep -q '\"status\":\"UP\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+  jenkins:
+    build:
+      context: ./ci/jenkins
+      dockerfile: Dockerfile.jenkins
+    restart: unless-stopped
+    depends_on:
+      sonarqube:
+        condition: service_healthy
+    environment:
+      CASC_JENKINS_CONFIG: /var/jenkins_home/casc_configs/casc.yaml
+      JAVA_OPTS: "-Djenkins.install.runSetupWizard=false -Xmx2g"
+      JENKINS_ADMIN_ID: ${JENKINS_ADMIN_ID:-admin}
+      JENKINS_ADMIN_PASSWORD: ${JENKINS_ADMIN_PASSWORD:-change_me_jenkins_admin_password}
+      SONAR_HOST_URL: ${SONAR_HOST_URL:-http://sonarqube:9000}
+    volumes:
+      - jenkins_home:/var/jenkins_home
+    networks:
+      - ci_net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/login >/dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
+
+  android-ci-runner:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: ci-runner
+    profiles:
+      - runner
+    environment:
+      SONAR_HOST_URL: ${SONAR_HOST_URL:-http://sonarqube:9000}
+      SONAR_TOKEN: ${SONAR_TOKEN:-}
+    volumes:
+      - gradle_cache:/home/ciuser/.gradle/caches
+    networks:
+      - ci_net
+
+volumes:
+  sonarqube_db_data:
+  sonarqube_data:
+  sonarqube_extensions:
+  sonarqube_logs:
+  jenkins_home:
+  gradle_cache:
+
+networks:
+  ci_net:
+    driver: bridge
