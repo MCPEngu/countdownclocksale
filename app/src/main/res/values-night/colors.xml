@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="transparent_window_bg">#47333333</color>
+    <color name="badge_warn">#FFB74D</color>
+    <color name="badge_error">#FF6E6E</color>
+</resources>

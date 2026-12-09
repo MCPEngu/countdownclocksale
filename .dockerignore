@@ -1,0 +1,39 @@
+# Build outputs & caches
+build/
+app/build/
+.gradle/
+.kotlin/
+dist/
+
+# Version control & CI metadata
+.git/
+.github/
+.claude/
+.superpowers/
+
+# IDE & local environment
+.idea/
+.vscode/
+*.iml
+local.properties
+*.log
+__pycache__/
+
+# Secrets & signing material (defense-in-depth; use BuildKit --secret mounts)
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.pem
+*.p12
+*.key
+keystore.properties
+key.properties
+signing.properties
+github.properties
+
+# Documentation & design sources not needed in container build context
+docs/
+tools/icon/*.png
+*.md

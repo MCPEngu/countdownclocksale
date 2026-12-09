@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="AppCompatResource">
+
+    <group android:id="@+id/group_main">
+        <item
+            android:id="@+id/menu_sync_history"
+            android:icon="@drawable/ic_sync_history"
+            android:title="@string/sync_history_title"
+            app:showAsAction="always"
+            app:tint="#ff909090" />
+        <item
+            android:id="@+id/menu_settings"
+            android:icon="@drawable/ic_settings"
+            android:title="@string/settings_title"
+            app:showAsAction="always"
+            app:tint="#ff909090" />
+    </group>
+</menu>

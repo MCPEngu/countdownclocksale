@@ -1,0 +1,166 @@
+name: Android CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Default least-privilege GITHUB_TOKEN permissions across all jobs (CWE-250)
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secret-sast-and-iac-scan:
+    name: Secret, SAST & IaC Security Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Gitleaks Secret Detection
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Semgrep Android & CI/CD SAST Rules
+        run: |
+          docker run --rm -v "${PWD}:/src" -w /src semgrep/semgrep \
+            semgrep scan --error --config ci/semgrep/android-cicd-security.yml \
+            app/src/main .github/workflows
+
+      - name: Trivy Config & IaC Misconfiguration Scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: config
+          scan-ref: .
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+
+  build-verify-sonarqube:
+    name: Build, Lint, >80% JaCoCo Gate, SBOM & SonarQube
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+      security-events: write
+    env:
+      GH_USERNAME: ${{ secrets.GH_USERNAME || github.actor }}
+      GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN || secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Android Toolchain
+        uses: ./.github/actions/setup-android
+
+      - name: Android & OneUI Lint + Unit Tests + >80% JaCoCo Coverage Gate + SBOM
+        run: |
+          ./gradlew --console=plain --no-configuration-cache \
+            :app:lintDebug \
+            :app:testDebugUnitTest \
+            :app:jacocoTestReport \
+            :app:jacocoTestCoverageVerification \
+            cyclonedxBom \
+            :app:assembleDebug \
+            :app:assembleRelease
+
+      - name: Trivy CycloneDX SBOM Vulnerability Gate (0 Critical CVEs)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: sbom
+          input: build/reports/sbom-cyclonedx.json
+          severity: CRITICAL
+          exit-code: "1"
+
+      - name: Upload Android/OneUI Lint SARIF to GitHub Security
+        uses: github/codeql-action/upload-sarif@v4
+        if: always() && hashFiles('app/build/reports/lint-results-debug.sarif') != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        with:
+          sarif_file: app/build/reports/lint-results-debug.sarif
+
+      - name: SonarQube Static Analysis & Quality Gate
+        if: ${{ secrets.SONAR_TOKEN != '' }}
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+        run: |
+          ./gradlew --console=plain --no-configuration-cache sonar \
+            -Dsonar.qualitygate.wait=true
+
+      - name: Generate Checksums & Build Summary
+        run: |
+          set -euo pipefail
+          mkdir -p build/reports
+          (
+            cd app/build/outputs/apk
+            sha256sum debug/app-debug.apk release/*.apk
+          ) > build/reports/SHA256SUMS.txt
+          {
+            echo "### Android CI Build Summary"
+            echo ""
+            echo "| Artifact | Size |"
+            echo "|---|---|"
+            for f in app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/release/*.apk; do
+              echo "| \`$(basename "$f")\` | $(du -h "$f" | cut -f1) |"
+            done
+            echo ""
+            echo "#### SHA-256 Checksums"
+            echo '```text'
+            cat build/reports/SHA256SUMS.txt
+            echo '```'
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Upload Debug APK Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: apk-debug
+          retention-days: 30
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            build/reports/SHA256SUMS.txt
+
+      - name: Upload Release APK & Mapping Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: apk-release
+          retention-days: 30
+          path: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/mapping/release/mapping.txt
+
+      - name: Upload Test & Coverage Reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-and-coverage-reports
+          retention-days: 14
+          if-no-files-found: ignore
+          path: |
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/test-results/testDebugUnitTest/
+            app/build/reports/jacoco/jacocoTestReport/
+
+      - name: Upload Lint & SBOM Reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lint-and-sbom-reports
+          retention-days: 14
+          if-no-files-found: ignore
+          path: |
+            app/build/reports/lint-results-debug.html
+            app/build/reports/lint-results-debug.xml
+            app/build/reports/lint-results-debug.sarif
+            build/reports/sbom-cyclonedx.json

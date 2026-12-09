@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Default (unqualified) strings are English — see res/resources.properties.
+     Vietnamese is values-vi; other translations live in values-<locale>/strings.xml.
+     Keep every translatable string below present in all of them. -->
+<resources>
+    <string name="app_name">Countdown Clock Sale</string>
+    <string name="clock_title" translatable="false">@string/app_name</string>
+    <string name="tap_to_adjust">Tap here to change the time unit</string>
+    <string name="countdown_bar_helper">The countdown bar runs here during the last %1$d seconds of each minute</string>
+    <string name="countdown_toggle">Countdown bar</string>
+    <string name="minimize_clock">Minimize clock</string>
+    <string name="ntp_syncing">Syncing NTP…</string>
+    <string name="ntp_synced_detail">Synced · %1$s · offset %2$dms · error ±%3$dms</string>
+    <string name="ntp_fallback">Couldn\'t sync, using device time</string>
+    <string name="pip_note">Floating clock is running — tap to close</string>
+    <string name="ntp_server_title">NTP server</string>
+    <string name="server_auto">Automatic (lowest latency)</string>
+    <string name="server_cloudflare" translatable="false">Cloudflare (time.cloudflare.com)</string>
+    <string name="server_google" translatable="false">Google (time.google.com)</string>
+    <string name="server_pool" translatable="false">Pool (pool.ntp.org)</string>
+    <string name="server_custom">Custom</string>
+    <string name="server_custom_with_host">Custom (%1$s)</string>
+    <string name="custom_server_title">Custom server</string>
+    <string name="custom_server_empty">Not set — tap to enter a server name</string>
+    <string name="custom_server_dialog_title">Custom NTP server</string>
+    <string name="custom_server_dialog_message">Domain name or IP, e.g. time.windows.com. Leave empty to clear.</string>
+    <string name="custom_server_hint" translatable="false">time.windows.com</string>
+    <string name="custom_server_invalid">Invalid server name</string>
+    <string name="benchmark_button">Pick the fastest server</string>
+    <string name="benchmark_summary">Measure each server\'s latency, then use the fastest one</string>
+    <string name="resync_second_title">Sync at second</string>
+    <string name="resync_second_summary">Gets the time from the server every minute at :%1$02d</string>
+    <string name="resync_second_warning">Too close to the countdown (from :%1$02d): the clock may jump while counting down</string>
+    <string name="benchmark_picked">Using %1$s</string>
+    <string name="benchmark_running">Measuring…</string>
+    <string name="benchmark_row" translatable="false">%1$s  %2$dms  ±%3$dms</string>
+    <string name="settings_title">Settings</string>
+    <string name="countdown_section">Countdown</string>
+    <string name="time_section">Time</string>
+    <string name="design_section">Design</string>
+    <string name="general_section">General</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="system_default">System default</string>
+    <string name="color_reset">Reset to default colors</string>
+    <string name="countdown_window_label">Countdown window (seconds)</string>
+    <string name="colors_section">Colors</string>
+    <string name="color_time">Time color</string>
+    <string name="color_hour">Hour color</string>
+    <string name="color_minute">Minute color</string>
+    <string name="color_seconds">Seconds color</string>
+    <string name="color_part_summary">Follows the time color by default</string>
+    <string name="color_fraction">Fraction color</string>
+    <string name="color_fraction_summary">Tenths / milliseconds — follows the time color by default</string>
+    <string name="color_second">Countdown second color</string>
+    <string name="color_bar">Countdown bar color</string>
+    <string name="color_flash">Flash color</string>
+    <string name="color_flash_summary">Follows the countdown bar color by default</string>
+    <string name="use_ntp_title">NTP time sync</string>
+    <string name="use_ntp_summary">Turn off to use device time</string>
+    <string name="source_system_summary">Using device time</string>
+    <string name="ntp_failed_kept_offset">Couldn\'t sync, keeping the previous offset</string>
+    <string name="language_title">Language</string>
+    <string name="language_system">System language</string>
+    <string name="tile_label">Floating clock</string>
+    <string name="add_tile_title">Add to Quick Settings</string>
+    <string name="add_tile_summary">Show the floating-clock tile in the notification shade</string>
+    <string name="add_tile_failed">Couldn\'t add the tile</string>
+    <string name="about_app">About app</string>
+    <string name="app_description">Millisecond clock synced over NTP, so you buy at the exact second the sale opens.</string>
+    <string name="open_source_licenses">Open source licenses</string>
+    <string name="open_source_licenses_text" translatable="false">OneUI Design — Tribalfs\nMIT License\n\nSESL AndroidX, SESL Material Components — Tribalfs, Samsung, Google\nApache License 2.0\n\nAndroidX Core SplashScreen — Google\nApache License 2.0\n\nSudoku, Common-Utils — Leonard Lemke (Lemkinator)\nApache License 2.0</string>
+    <string name="support_section">Support</string>
+    <string name="report_bug">Report a bug</string>
+    <string name="report_bug_summary">Email a description of the bug, with device info</string>
+    <string name="contact">Contact</string>
+    <string name="contact_summary">Feedback or questions by email</string>
+    <string name="report_bug_describe">Describe the bug:</string>
+    <string name="report_bug_steps">Steps to reproduce:</string>
+    <string name="no_email_app">No email app found</string>
+    <!-- Recipient of "Report a bug" / "Contact". Empty = the user types it. -->
+    <string name="support_email" translatable="false"></string>
+    <string name="email_subject" translatable="false">[%1$s] %2$s</string>
+    <string name="bug_report_info" translatable="false">App: %1$s\nDevice: %2$s\nAndroid: %3$s\nLanguage: %4$s\nTime: %5$s</string>
+    <!-- %1$s / %2$s: ICU-localized "12 ms" and "30 seconds ago". -->
+    <string name="accuracy_badge" translatable="false">±%1$s · %2$s</string>
+    <string name="accuracy_syncing">Syncing…</string>
+    <string name="accuracy_failed_kept">Sync failed · using previous offset (%1$s)</string>
+    <string name="accuracy_failed_none">Not synced · using device time</string>
+    <string name="accuracy_system">System time</string>
+    <string name="show_accuracy_title">Show accuracy</string>
+    <string name="show_accuracy_summary">± error and last sync time, under the clock</string>
+    <string name="sync_history_title">Sync history</string>
+    <string name="history_empty">No data yet — open the clock to sync.</string>
+    <string name="history_offset_label">Current offset</string>
+    <string name="history_offset_behind">Device clock is %1$s behind</string>
+    <string name="history_offset_ahead">Device clock is %1$s ahead</string>
+    <string name="history_offset_exact">Device clock matches NTP</string>
+    <string name="history_drift_label">Drift rate</string>
+    <string name="history_drift_slower">Falls behind %1$s per hour</string>
+    <string name="history_drift_faster">Gains %1$s per hour</string>
+    <string name="history_drift_none">No drift</string>
+    <string name="history_not_enough">Not enough data yet — needs syncs over at least %1$s</string>
+    <string name="history_count_label">Syncs</string>
+    <string name="history_span_label">Time span</string>
+    <string name="history_error_label">Average error</string>
+    <string name="history_chart">Offset over time</string>
+    <string name="history_range_all">All</string>
+    <string name="history_range_empty">No syncs in this range</string>
+    <string name="history_chart_note">Positive = device clock behind NTP. Dashed line: device time was changed.</string>
+    <string name="history_servers">Servers</string>
+    <string name="history_server_detail">Median latency: %1$s · Syncs: %2$s</string>
+    <string name="history_clear">Clear history</string>
+    <string name="history_clear_confirm">Clear the whole sync history?</string>
+    <string name="flash_at_zero_title">Flash at 0</string>
+    <string name="flash_at_zero_summary">The clock card flashes at :00</string>
+</resources>

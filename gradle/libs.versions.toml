@@ -1,0 +1,37 @@
+[versions]
+agp = "9.3.2"
+kotlin = "2.4.10"
+seslAppcompat = "1.8.0+1.0.21-sesl8+rev3"
+seslCore = "1.19.0+1.0.7-sesl8+rev1"
+seslMaterial = "1.12.0+1.0.32-sesl8+rev3"
+seslPreference = "1.2.1+1.0.0-sesl8+rev1"
+oneuiDesign = "0.9.20+oneui8"
+activity = "1.10.1"
+annotation = "1.9.1"
+splashscreen = "1.0.1"
+# Already on the runtime classpath via sesl slidingpanelayout; declared to
+# read the fold posture (tabletop / Flex mode).
+window = "1.2.0"
+junit = "4.13.2"
+jacoco = "0.8.12"
+sonarqube = "6.0.1.5171"
+cyclonedx = "2.2.0"
+
+[libraries]
+sesl-appcompat = { module = "sesl.androidx.appcompat:appcompat", version.ref = "seslAppcompat" }
+sesl-core = { module = "sesl.androidx.core:core", version.ref = "seslCore" }
+sesl-material = { module = "sesl.com.google.android.material:material", version.ref = "seslMaterial" }
+sesl-preference = { module = "sesl.androidx.preference:preference", version.ref = "seslPreference" }
+oneui-design = { module = "io.github.tribalfs:oneui-design", version.ref = "oneuiDesign" }
+androidx-activity = { module = "androidx.activity:activity-ktx", version.ref = "activity" }
+androidx-annotation = { module = "androidx.annotation:annotation", version.ref = "annotation" }
+androidx-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "splashscreen" }
+androidx-window = { module = "androidx.window:window", version.ref = "window" }
+junit = { module = "junit:junit", version.ref = "junit" }
+
+[plugins]
+androidApplication = { id = "com.android.application", version.ref = "agp" }
+kotlinAndroid = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+sonarqube = { id = "org.sonarqube", version.ref = "sonarqube" }
+cyclonedx = { id = "org.cyclonedx.bom", version.ref = "cyclonedx" }

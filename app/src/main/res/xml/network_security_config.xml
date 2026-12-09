@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Enforces HTTPS-only for any HTTP/WebView API across all Android versions
+     (including API 26-27 where cleartext defaults to permitted). Raw UDP/123
+     SNTP queries in NtpClient are unaffected. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

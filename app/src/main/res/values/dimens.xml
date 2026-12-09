@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="predictive_back_margin">8dp</dimen>
+    <!-- Widest the main screen's button grows (it fills narrower windows). -->
+    <dimen name="main_button_width">400dp</dimen>
+</resources>

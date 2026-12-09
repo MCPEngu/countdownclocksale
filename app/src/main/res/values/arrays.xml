@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From Common-Utils lib/src/main/res/values/arrays.xml. -->
+<resources>
+    <array name="preferences_darkmode_entries_image">
+        <item>@drawable/display_help_light_mode</item>
+        <item>@drawable/display_help_dark_mode</item>
+    </array>
+    <string-array name="preferences_darkmode_entries">
+        <item>@string/theme_light</item>
+        <item>@string/theme_dark</item>
+    </string-array>
+    <string-array name="preferences_darkmode_values">
+        <item>0</item>
+        <item>1</item>
+    </string-array>
+    <!-- BCP 47 tags offered by the in-app language picker; one per
+         values-<locale> folder (plus en = the unqualified default). -->
+    <string-array name="app_locale_tags" translatable="false">
+        <item>af</item>
+        <item>am</item>
+        <item>ar</item>
+        <item>as</item>
+        <item>az</item>
+        <item>be</item>
+        <item>bg</item>
+        <item>bn</item>
+        <item>bs</item>
+        <item>ca</item>
+        <item>cs</item>
+        <item>da</item>
+        <item>de</item>
+        <item>el</item>
+        <item>en</item>
+        <item>es</item>
+        <item>es-US</item>
+        <item>et</item>
+        <item>eu</item>
+        <item>fa</item>
+        <item>fi</item>
+        <item>fil</item>
+        <item>fr</item>
+        <item>gl</item>
+        <item>gu</item>
+        <item>he</item>
+        <item>hi</item>
+        <item>hr</item>
+        <item>hu</item>
+        <item>hy</item>
+        <item>id</item>
+        <item>is</item>
+        <item>it</item>
+        <item>ja</item>
+        <item>ka</item>
+        <item>kk</item>
+        <item>km</item>
+        <item>kn</item>
+        <item>ko</item>
+        <item>ky</item>
+        <item>lo</item>
+        <item>lt</item>
+        <item>lv</item>
+        <item>mk</item>
+        <item>ml</item>
+        <item>mn</item>
+        <item>mr</item>
+        <item>ms</item>
+        <item>my</item>
+        <item>nb</item>
+        <item>ne</item>
+        <item>nl</item>
+        <item>or</item>
+        <item>pa</item>
+        <item>pl</item>
+        <item>pt-BR</item>
+        <item>pt-PT</item>
+        <item>ro</item>
+        <item>ru</item>
+        <item>si</item>
+        <item>sk</item>
+        <item>sl</item>
+        <item>sq</item>
+        <item>sr</item>
+        <item>sr-Latn</item>
+        <item>sv</item>
+        <item>sw</item>
+        <item>ta</item>
+        <item>te</item>
+        <item>th</item>
+        <item>tr</item>
+        <item>uk</item>
+        <item>ur</item>
+        <item>uz</item>
+        <item>vi</item>
+        <item>zh-CN</item>
+        <item>zh-HK</item>
+        <item>zh-TW</item>
+        <item>zu</item>
+    </string-array>
+</resources>

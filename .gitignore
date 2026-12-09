@@ -1,0 +1,74 @@
+# Android & Gradle build outputs
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+bin/
+gen/
+out/
+build/
+dist/
+captures/
+.navigation/
+.cxx/
+.externalNativeBuild/
+.gradle/
+.kotlin/
+local.properties
+
+# JVM / Android crash & memory dumps
+*.hprof
+
+# Static analysis & security scanner outputs
+.scannerwork/
+*.sarif
+
+# Secrets, environment & signing material
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+keystore.properties
+key.properties
+signing.properties
+github.properties
+
+# IDEs & editors
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+*.swp
+*.swo
+*~
+
+# Python tooling (tools/icon/)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+tools/icon/
+
+# Logs & temporary files
+*.log
+*.tmp
+*.bak
+*.orig
+
+# OS metadata
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini
+
+# Local AI / agent tooling & planning docs
+.claude/settings.local.json
+.claude/worktrees/
+.superpowers/
+docs/plans/

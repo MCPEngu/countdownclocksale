@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sudoku/Common-Utils About screen: OneUI AppInfoLayout (app name, version,
+     description) + buttons stacked at the bottom. -->
+<dev.oneuiproject.oneui.layout.AppInfoLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/appInfoLayout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?roundedCornerColor">
+
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/aboutButtonLicenses"
+        style="@style/OneUI.ContainedButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/open_source_licenses"
+        android:theme="@style/OneUI.ContainedButtonTheme" />
+
+</dev.oneuiproject.oneui.layout.AppInfoLayout>
