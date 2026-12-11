@@ -14,7 +14,7 @@ splashscreen = "1.0.1"
 window = "1.2.0"
 junit = "4.13.2"
 jacoco = "0.8.12"
-sonarqube = "6.0.1.5171"
+sonarqube = "7.6.0.18749"
 cyclonedx = "2.2.0"
 
 [libraries]
